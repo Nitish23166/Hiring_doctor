@@ -216,3 +216,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ── Hiring Doctor project-specific ─────────────────────────────────────────────
+# Large challenge dataset (465MB) — exceeds GitHub's 100MB file limit.
+# Not redistributed; place your own candidates.jsonl here to use DB-ranking mode.
+data/candidates.jsonl
+
+# Generated run outputs
+outputs/*.csv
+outputs/*.txt
+
+# Stray file accidentally created by a mistyped shell command
+/python
