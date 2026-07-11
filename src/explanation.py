@@ -1,17 +1,31 @@
 # src/explanation.py
-# Generates human-readable explanations for why a candidate was ranked at their position
+# Modules 2 & 3 — Explainable AI: Why Selected + Why Not Selected
+# Generates human-readable explanations for both selected and rejected candidates.
 
 
-def generate_explanation(candidate, scores):
+def generate_explanation(candidate, scores, jd_profile=None):
     """
     Generates a plain-English explanation of why this candidate was ranked here.
+    (Legacy-compatible wrapper — calls generate_why_selected internally.)
 
     Args:
-        candidate (dict): Raw candidate record
-        scores    (dict): Dict with keys: semantic, retrieval, production,
-                          behavioral, assessment, honeypot_penalty, final_score
+        candidate  (dict): Raw candidate record
+        scores     (dict): Dict with keys: semantic, retrieval, production,
+                           behavioral, assessment, honeypot_penalty, final_score
+        jd_profile (dict|None): Parsed JD profile from jd_parser (optional)
+
     Returns:
         dict with 'summary' (str) and 'bullets' (list[str])
+    """
+    return generate_why_selected(candidate, scores, jd_profile)
+
+
+def generate_why_selected(candidate, scores, jd_profile=None):
+    """
+    Module 2 — Explainable AI: Why this candidate was selected/ranked highly.
+
+    Returns:
+        dict: { 'summary': str, 'bullets': list[str], 'positives': list[str] }
     """
     profile  = candidate.get("profile", {})
     signals  = candidate.get("redrob_signals", {})
@@ -34,47 +48,70 @@ def generate_explanation(candidate, scores):
     penalty     = scores.get("honeypot_penalty", 0)
     final       = scores.get("final_score", 0)
 
-    bullets = []
+    # JD-aware context
+    mandatory_skills = (jd_profile or {}).get("mandatory_skills", [])
+    exp_min          = (jd_profile or {}).get("experience_min", 0)
+    exp_max          = (jd_profile or {}).get("experience_max", 99)
 
-    # --- Semantic match ---
+    bullets   = []
+    positives = []  # Only genuine strengths
+
+    # ── Semantic match ─────────────────────────────────────────────────────────
     if semantic >= 0.75:
-        bullets.append("Strong semantic alignment with the job description — profile language closely matches role requirements.")
+        msg = "✓ Strong semantic alignment with the job description — profile language closely matches role requirements."
+        bullets.append(msg); positives.append(msg)
     elif semantic >= 0.55:
-        bullets.append("Good semantic match with the job description.")
+        msg = "✓ Good semantic match with the job description."
+        bullets.append(msg); positives.append(msg)
     elif semantic >= 0.40:
         bullets.append("Moderate semantic relevance — covers some but not all core themes of the role.")
     else:
         bullets.append("Low semantic match — profile language does not closely reflect the job requirements.")
 
-    # --- Technical domain depth ---
+    # ── Mandatory skills match ─────────────────────────────────────────────────
+    if mandatory_skills:
+        cand_skill_names = {s["name"].lower() for s in skills}
+        matched_mandatory = [sk for sk in mandatory_skills if sk.lower() in cand_skill_names]
+        if matched_mandatory:
+            msg = f"✓ Matches {len(matched_mandatory)} mandatory JD skill(s): {', '.join(matched_mandatory[:6])}."
+            bullets.append(msg); positives.append(msg)
+
+    # ── Technical domain depth ────────────────────────────────────────────────
     if retrieval >= 8:
-        bullets.append(f"Deep domain expertise in retrieval/ranking/search — {retrieval} strong domain keyword signals found.")
+        msg = f"✓ Deep domain expertise in retrieval/ranking/search — {retrieval} strong domain keyword signals found."
+        bullets.append(msg); positives.append(msg)
     elif retrieval >= 4:
-        bullets.append(f"Solid retrieval and search domain background ({retrieval} keyword signals).")
+        msg = f"✓ Solid retrieval and search domain background ({retrieval} keyword signals)."
+        bullets.append(msg); positives.append(msg)
     elif retrieval > 0:
         bullets.append(f"Limited retrieval domain signals ({retrieval}). May need upskilling in core IR/ranking areas.")
     else:
         bullets.append("No retrieval/ranking domain keywords found. May be a poor domain fit.")
 
-    # --- Production experience ---
+    # ── Production experience ─────────────────────────────────────────────────
     if production >= 5:
-        bullets.append("Strong production engineering signals — experience deploying ML/AI systems at scale.")
+        msg = "✓ Strong production engineering signals — experience deploying ML/AI systems at scale."
+        bullets.append(msg); positives.append(msg)
     elif production >= 2:
-        bullets.append("Some production/deployment experience detected in their background.")
+        msg = "✓ Some production/deployment experience detected in their background."
+        bullets.append(msg); positives.append(msg)
     else:
         bullets.append("Limited evidence of production ML deployment experience.")
 
-    # --- Behavioral signals ---
+    # ── Behavioral signals ────────────────────────────────────────────────────
     if behavioral >= 70:
-        bullets.append("Highly engaged candidate — strong recruiter response rate, interview completion, and offer acceptance history.")
+        msg = "✓ Highly engaged candidate — strong recruiter response rate, interview completion, and offer acceptance history."
+        bullets.append(msg); positives.append(msg)
     elif behavioral >= 45:
-        bullets.append("Moderate engagement signals. Generally responsive to recruiters.")
+        msg = "✓ Moderate engagement signals. Generally responsive to recruiters."
+        bullets.append(msg); positives.append(msg)
     else:
         bullets.append("Low engagement signals — may be hard to reach or currently passive.")
 
-    # --- Assessments ---
+    # ── Assessments ───────────────────────────────────────────────────────────
     if assessment >= 70:
-        bullets.append(f"High platform assessment scores ({assessment:.0f}/100) — verified technical skills.")
+        msg = f"✓ High platform assessment scores ({assessment:.0f}/100) — verified technical skills."
+        bullets.append(msg); positives.append(msg)
     elif assessment >= 40:
         bullets.append(f"Average assessment performance ({assessment:.0f}/100).")
     elif assessment > 0:
@@ -82,27 +119,38 @@ def generate_explanation(candidate, scores):
     else:
         bullets.append("No skill assessments completed on platform.")
 
-    # --- Experience ---
-    if exp >= 7:
-        bullets.append(f"Senior-level: {exp:.1f} years of experience. Well within the 5-9 year target range.")
+    # ── Experience ────────────────────────────────────────────────────────────
+    if exp_min > 0 and exp_max > 0:
+        if exp_min <= exp <= exp_max:
+            msg = f"✓ Experience OK: {exp:.0f} yrs — within the {exp_min}–{exp_max} year target range."
+            bullets.append(msg); positives.append(msg)
+        elif exp > exp_max:
+            bullets.append(f"Overqualified: {exp:.0f} yrs vs {exp_min}–{exp_max} yr requirement (may have higher salary expectations).")
+        else:
+            bullets.append(f"Under target: {exp:.0f} yrs vs {exp_min}+ yr requirement.")
+    elif exp >= 7:
+        msg = f"✓ Senior-level: {exp:.0f} years of experience."
+        bullets.append(msg); positives.append(msg)
     elif exp >= 4:
-        bullets.append(f"{exp:.1f} years of experience — junior end of the target range, but shows promise.")
+        bullets.append(f"{exp:.0f} years of experience — mid-level, shows promise.")
     else:
-        bullets.append(f"Only {exp:.1f} years of experience — below the typical 5+ year requirement for this role.")
+        bullets.append(f"Only {exp:.0f} years of experience — may be below role requirements.")
 
-    # --- Availability ---
+    # ── Availability ──────────────────────────────────────────────────────────
     if open_work and notice <= 30:
-        bullets.append(f"Immediately available: open to work with just {notice}-day notice. Can start quickly.")
+        msg = f"✓ Immediately available: open to work with just {notice}-day notice. Can start quickly."
+        bullets.append(msg); positives.append(msg)
     elif open_work:
-        bullets.append(f"Open to work with {notice}-day notice period.")
+        msg = f"✓ Open to work with {notice}-day notice period."
+        bullets.append(msg); positives.append(msg)
     else:
         bullets.append(f"Not actively looking (notice period: {notice} days). May require extra convincing.")
 
-    # --- Honeypot penalty ---
+    # ── Honeypot penalty ──────────────────────────────────────────────────────
     if penalty > 0:
-        bullets.append(f"Profile quality penalty applied (-{penalty:.1f} pts) — some suspicious signals detected. Review manually.")
+        bullets.append(f"⚠ Profile quality penalty applied (-{penalty:.1f} pts) — some suspicious signals detected. Review manually.")
 
-    # --- Summary line ---
+    # ── Summary line ──────────────────────────────────────────────────────────
     if final >= 65:
         sentiment = "Excellent fit"
     elif final >= 50:
@@ -118,6 +166,106 @@ def generate_explanation(candidate, scores):
     )
 
     return {
-        "summary": summary,
-        "bullets": bullets,
+        "summary":   summary,
+        "bullets":   bullets,
+        "positives": positives,
+    }
+
+
+def generate_why_not_selected(candidate, scores, jd_profile=None):
+    """
+    Module 3 — Why Not Selected: For rejected/low-ranked candidates, explain
+    the specific reasons they didn't make the shortlist.
+
+    Returns:
+        dict: { 'summary': str, 'reasons': list[str], 'missing_skills': list[str] }
+    """
+    profile  = candidate.get("profile", {})
+    signals  = candidate.get("redrob_signals", {})
+    skills   = candidate.get("skills", [])
+
+    name        = profile.get("anonymized_name", "This candidate")
+    exp         = float(profile.get("years_of_experience", 0))
+    open_work   = str(signals.get("open_to_work_flag", "False")).lower() == "true"
+    notice      = int(float(signals.get("notice_period_days", 999)))
+
+    semantic    = scores.get("semantic", 0)
+    retrieval   = scores.get("retrieval", 0)
+    production  = scores.get("production", 0)
+    behavioral  = scores.get("behavioral", 0)
+    assessment  = scores.get("assessment", 0)
+    penalty     = scores.get("honeypot_penalty", 0)
+    final       = scores.get("final_score", 0)
+
+    # JD context
+    mandatory_skills = (jd_profile or {}).get("mandatory_skills", [])
+    exp_min          = (jd_profile or {}).get("experience_min", 0)
+    exp_max          = (jd_profile or {}).get("experience_max", 99)
+
+    reasons       = []
+    missing_skills = []
+
+    # ── Missing mandatory skills ───────────────────────────────────────────────
+    if mandatory_skills:
+        cand_skill_names = {s["name"].lower() for s in skills}
+        missing = [sk for sk in mandatory_skills if sk.lower() not in cand_skill_names]
+        if missing:
+            missing_skills = missing
+            reasons.append(f"✗ Missing {len(missing)} mandatory JD skill(s): {', '.join(missing[:6])}")
+
+    # ── Semantic mismatch ─────────────────────────────────────────────────────
+    if semantic < 0.40:
+        reasons.append(f"✗ Poor semantic alignment ({semantic*100:.1f}%) — profile language does not match JD theme")
+    elif semantic < 0.50:
+        reasons.append(f"✗ Weak semantic alignment ({semantic*100:.1f}%) — only partially matches JD requirements")
+
+    # ── Experience gap ────────────────────────────────────────────────────────
+    if exp_min > 0 and exp < exp_min:
+        reasons.append(f"✗ Insufficient experience: {exp:.0f} yrs vs {exp_min}+ yrs required")
+    elif exp < 2:
+        reasons.append(f"✗ Very limited experience ({exp:.0f} yrs) — likely below role expectations")
+
+    # ── No production ML ──────────────────────────────────────────────────────
+    if production == 0:
+        reasons.append("✗ No production ML deployment signals — role likely requires deployed-systems experience")
+
+    # ── No retrieval domain ───────────────────────────────────────────────────
+    if retrieval == 0:
+        reasons.append("✗ No retrieval/search/ranking domain keywords — domain expertise not evident")
+
+    # ── Weak behavioral signals ───────────────────────────────────────────────
+    if behavioral < 25:
+        reasons.append(f"✗ Very weak behavioral signals (score: {behavioral:.0f}/100) — candidate may be unresponsive or inactive")
+    elif behavioral < 40:
+        reasons.append(f"✗ Low engagement signals ({behavioral:.0f}/100) — low recruiter response rate or interview completion")
+
+    # ── Long notice period ────────────────────────────────────────────────────
+    if notice > 90:
+        reasons.append(f"✗ Long notice period: {notice} days — may not be suitable for urgent hire")
+
+    # ── Not looking ───────────────────────────────────────────────────────────
+    if not open_work and notice > 60:
+        reasons.append("✗ Not actively looking and has long notice — may require significant convincing")
+
+    # ── Low assessment scores ─────────────────────────────────────────────────
+    if 0 < assessment < 35:
+        reasons.append(f"✗ Below-average assessment scores ({assessment:.0f}/100) — technical skills flagged")
+
+    # ── Honeypot ──────────────────────────────────────────────────────────────
+    if penalty >= 15:
+        reasons.append(f"✗ Profile quality concerns (penalty: -{penalty:.0f} pts) — manual review recommended")
+
+    # ── Summary ───────────────────────────────────────────────────────────────
+    n_reasons = len(reasons)
+    if n_reasons == 0:
+        summary = f"{name} scored {final:.1f}/100 — marginally below shortlist threshold."
+    elif n_reasons <= 2:
+        summary = f"{name} scored {final:.1f}/100 — ranked lower due to {n_reasons} key gap(s)."
+    else:
+        summary = f"{name} scored {final:.1f}/100 — multiple gaps identified across {n_reasons} dimensions."
+
+    return {
+        "summary":        summary,
+        "reasons":        reasons if reasons else ["Score below shortlist threshold — no specific blocking issues."],
+        "missing_skills": missing_skills,
     }
