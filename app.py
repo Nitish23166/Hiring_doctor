@@ -30,89 +30,161 @@ st.set_page_config(
 # ─────────────────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 
-html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+html, body, [class*="css"] { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-/* ── Background ──────────────────────────────────────────────────── */
-.stApp { background: #080a10; color: #e2e8f0; }
+/* ── Background ──────────────────────────────────────────────────────────── */
+.stApp {
+    background: radial-gradient(ellipse at 15% 5%,  rgba(79,110,247,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 95%, rgba(139,92,246,0.04) 0%, transparent 50%),
+                #07090f;
+    color: #e2e8f0;
+}
 
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #0d0f16 0%, #10121a 100%);
-    border-right: 1px solid #1a1e2e;
+    background: linear-gradient(180deg, #090b13 0%, #0b0e1a 100%);
+    border-right: 1px solid rgba(79,110,247,0.08);
 }
 
-/* ── Metric cards ────────────────────────────────────────────────── */
+/* ── Metric cards ────────────────────────────────────────────────────────── */
 .metric-card {
-    background: linear-gradient(135deg, #141720 0%, #1a1f30 100%);
-    border: 1px solid #252a42;
-    border-radius: 14px;
-    padding: 18px 22px;
+    background: linear-gradient(135deg, rgba(18,21,32,0.95) 0%, rgba(22,27,44,0.95) 100%);
+    border: 1px solid rgba(255,255,255,0.04);
+    border-top: 2px solid #4f6ef7;
+    border-radius: 16px;
+    padding: 20px 18px;
     margin-bottom: 10px;
-    transition: border-color 0.2s, transform 0.2s;
+    transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+    position: relative;
+    overflow: hidden;
 }
-.metric-card:hover { border-color: #4f6ef7; transform: translateY(-2px); }
-.metric-card h4 { margin: 0 0 6px 0; font-size: 11px; color: #6b7db5; text-transform: uppercase; letter-spacing: 1px; }
-.metric-card .value { font-size: 30px; font-weight: 800; color: #e2e8f0; }
-.metric-card .sub   { font-size: 11px; color: #3d4a68; margin-top: 2px; }
+.metric-card:hover {
+    border-color: rgba(79,110,247,0.25);
+    transform: translateY(-3px);
+    box-shadow: 0 16px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(79,110,247,0.08);
+}
+.metric-card.green  { border-top-color: #10b981; }
+.metric-card.cyan   { border-top-color: #22d3ee; }
+.metric-card.red    { border-top-color: #f87171; }
+.metric-card.purple { border-top-color: #a78bfa; }
+.metric-card.amber  { border-top-color: #fbbf24; }
+.metric-card h4 { margin: 0 0 8px 0; font-size: 10px; color: #3a4a6b; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700; }
+.metric-card .value { font-size: 30px; font-weight: 800; color: #fff; line-height: 1; }
+.metric-card .sub   { font-size: 11px; color: #25304a; margin-top: 5px; font-weight: 500; }
 
-/* ── Candidate card ──────────────────────────────────────────────── */
+/* ── Hero header ─────────────────────────────────────────────────────────── */
+.hero-header {
+    padding: 28px 32px 22px 32px;
+    background: linear-gradient(135deg, rgba(79,110,247,0.07) 0%, rgba(139,92,246,0.04) 50%, transparent 100%);
+    border: 1px solid rgba(79,110,247,0.1);
+    border-radius: 20px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+}
+.hero-header::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: -60px;
+    width: 350px; height: 350px;
+    background: radial-gradient(circle, rgba(79,110,247,0.07) 0%, transparent 65%);
+    pointer-events: none;
+}
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(79,110,247,0.1);
+    border: 1px solid rgba(79,110,247,0.22);
+    border-radius: 100px;
+    padding: 4px 14px;
+    font-size: 11px;
+    color: #818cf8;
+    font-weight: 700;
+    margin-bottom: 14px;
+    letter-spacing: 0.3px;
+}
+.hero-title {
+    font-size: 30px;
+    font-weight: 800;
+    background: linear-gradient(135deg, #ffffff 0%, #c4b5fd 60%, #818cf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.8px;
+    line-height: 1.15;
+    margin-bottom: 10px;
+}
+.hero-sub {
+    font-size: 13px;
+    color: #3a4a6b;
+    line-height: 1.7;
+    max-width: 640px;
+    font-weight: 500;
+}
+
+/* ── Candidate card ──────────────────────────────────────────────────────── */
 .candidate-card {
-    background: linear-gradient(135deg, #101320 0%, #151a2b 100%);
-    border: 1px solid #1e2538;
-    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(11,14,22,0.97) 0%, rgba(15,19,30,0.97) 100%);
+    border: 1px solid rgba(255,255,255,0.04);
+    border-radius: 20px;
     padding: 26px;
-    margin-bottom: 18px;
-    transition: border-color 0.25s, box-shadow 0.25s;
+    margin-bottom: 16px;
+    transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
 }
 .candidate-card:hover {
-    border-color: #4f6ef7;
-    box-shadow: 0 0 32px rgba(79,110,247,0.08);
+    border-color: rgba(79,110,247,0.18);
+    box-shadow: 0 12px 56px rgba(0,0,0,0.5), 0 0 0 1px rgba(79,110,247,0.06);
+    transform: translateY(-2px);
 }
 
-/* ── Rank badge ──────────────────────────────────────────────────── */
+/* ── Rank badge ──────────────────────────────────────────────────────────── */
 .rank-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px; height: 40px;
+    width: 42px; height: 42px;
     border-radius: 50%;
     font-weight: 800;
     font-size: 15px;
     margin-right: 14px;
 }
-.rank-1 { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #000; }
-.rank-2 { background: linear-gradient(135deg, #94a3b8, #cbd5e1); color: #000; }
-.rank-3 { background: linear-gradient(135deg, #b45309, #d97706); color: #fff; }
-.rank-other { background: #141820; color: #6b7db5; border: 1px solid #252a42; }
+.rank-1 { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #000; box-shadow: 0 4px 20px rgba(251,191,36,0.35); }
+.rank-2 { background: linear-gradient(135deg, #cbd5e1, #94a3b8); color: #000; box-shadow: 0 4px 16px rgba(148,163,184,0.2); }
+.rank-3 { background: linear-gradient(135deg, #d97706, #b45309); color: #fff; box-shadow: 0 4px 16px rgba(180,83,9,0.3); }
+.rank-other { background: rgba(18,22,34,0.8); color: #6b7db5; border: 1px solid rgba(30,37,56,0.8); }
 
-/* ── Score pills ─────────────────────────────────────────────────── */
+/* ── Score pills ─────────────────────────────────────────────────────────── */
 .score-pill {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 14px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 700;
     margin: 2px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
 }
 .pill-green  { background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.25); }
-.pill-blue   { background: rgba(79,110,247,0.12); color: #6d8ef7; border: 1px solid rgba(79,110,247,0.25); }
+.pill-blue   { background: rgba(79,110,247,0.12); color: #818cf8; border: 1px solid rgba(79,110,247,0.25); }
 .pill-orange { background: rgba(249,115,22,0.12); color: #fb923c; border: 1px solid rgba(249,115,22,0.25); }
 .pill-red    { background: rgba(239,68,68,0.12);  color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
 .pill-gray   { background: rgba(100,116,139,0.10); color: #64748b; border: 1px solid rgba(100,116,139,0.2); }
 .pill-purple { background: rgba(139,92,246,0.12); color: #a78bfa; border: 1px solid rgba(139,92,246,0.25); }
 .pill-cyan   { background: rgba(6,182,212,0.12);  color: #22d3ee; border: 1px solid rgba(6,182,212,0.25); }
 
-/* ── Skill tags ──────────────────────────────────────────────────── */
-.skill-tag          { display:inline-block; background:rgba(79,110,247,0.08);  color:#818cf8; border:1px solid rgba(99,102,241,0.25); border-radius:6px; padding:2px 9px; font-size:11px; margin:2px; }
-.skill-tag-match    { display:inline-block; background:rgba(16,185,129,0.10);  color:#34d399; border:1px solid rgba(16,185,129,0.25); border-radius:6px; padding:2px 9px; font-size:11px; margin:2px; }
-.skill-tag-missing  { display:inline-block; background:rgba(239,68,68,0.10);   color:#f87171; border:1px solid rgba(239,68,68,0.25);  border-radius:6px; padding:2px 9px; font-size:11px; margin:2px; }
-.skill-tag-preferred{ display:inline-block; background:rgba(245,158,11,0.10);  color:#fbbf24; border:1px solid rgba(245,158,11,0.25); border-radius:6px; padding:2px 9px; font-size:11px; margin:2px; }
+/* ── Skill tags ──────────────────────────────────────────────────────────── */
+.skill-tag          { display:inline-flex;align-items:center;background:rgba(79,110,247,0.08);color:#818cf8;border:1px solid rgba(99,102,241,0.18);border-radius:100px;padding:3px 10px;font-size:11px;margin:2px;font-weight:500; }
+.skill-tag-match    { display:inline-flex;align-items:center;background:rgba(16,185,129,0.09);color:#34d399;border:1px solid rgba(16,185,129,0.2);border-radius:100px;padding:3px 10px;font-size:11px;margin:2px;font-weight:500; }
+.skill-tag-missing  { display:inline-flex;align-items:center;background:rgba(239,68,68,0.09);color:#f87171;border:1px solid rgba(239,68,68,0.2);border-radius:100px;padding:3px 10px;font-size:11px;margin:2px;font-weight:500; }
+.skill-tag-preferred{ display:inline-flex;align-items:center;background:rgba(245,158,11,0.09);color:#fbbf24;border:1px solid rgba(245,158,11,0.2);border-radius:100px;padding:3px 10px;font-size:11px;margin:2px;font-weight:500; }
 
-/* ── Alerts ──────────────────────────────────────────────────────── */
+/* ── Alerts ──────────────────────────────────────────────────────────────── */
 .honeypot-warn {
-    background: rgba(239,68,68,0.06);
-    border: 1px solid rgba(239,68,68,0.25);
+    background: rgba(239,68,68,0.05);
+    border: 1px solid rgba(239,68,68,0.18);
+    border-left: 3px solid #ef4444;
     border-radius: 10px;
     padding: 10px 14px;
     font-size: 12px;
@@ -120,8 +192,9 @@ section[data-testid="stSidebar"] {
     margin-top: 10px;
 }
 .why-not-box {
-    background: rgba(100,116,139,0.06);
-    border: 1px solid rgba(100,116,139,0.18);
+    background: rgba(100,116,139,0.05);
+    border: 1px solid rgba(100,116,139,0.15);
+    border-left: 3px solid #475569;
     border-radius: 10px;
     padding: 12px 16px;
     font-size: 12px;
@@ -129,8 +202,9 @@ section[data-testid="stSidebar"] {
     margin-top: 10px;
 }
 .why-selected-box {
-    background: rgba(16,185,129,0.05);
-    border: 1px solid rgba(16,185,129,0.18);
+    background: rgba(16,185,129,0.04);
+    border: 1px solid rgba(16,185,129,0.15);
+    border-left: 3px solid #10b981;
     border-radius: 10px;
     padding: 12px 16px;
     font-size: 12px;
@@ -138,133 +212,175 @@ section[data-testid="stSidebar"] {
     margin-top: 10px;
 }
 
-/* ── Section header ──────────────────────────────────────────────── */
+/* ── Section header ──────────────────────────────────────────────────────── */
 .section-header {
     font-size: 10px;
     font-weight: 700;
     color: #4f6ef7;
     text-transform: uppercase;
-    letter-spacing: 1.2px;
-    margin-bottom: 8px;
-    margin-top: 14px;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.section-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(79,110,247,0.3), transparent);
+    border-radius: 2px;
 }
 
-/* ── JD info chip ────────────────────────────────────────────────── */
+/* ── JD info chip ────────────────────────────────────────────────────────── */
 .jd-chip {
-    display: inline-block;
-    background: rgba(79,110,247,0.08);
-    border: 1px solid rgba(79,110,247,0.2);
-    border-radius: 8px;
-    padding: 4px 12px;
+    display: inline-flex;
+    align-items: center;
+    background: rgba(79,110,247,0.07);
+    border: 1px solid rgba(79,110,247,0.15);
+    border-radius: 100px;
+    padding: 5px 14px;
     font-size: 12px;
     color: #818cf8;
     margin: 3px;
+    font-weight: 500;
 }
 
-/* ── Compare table ───────────────────────────────────────────────── */
+/* ── Compare table ───────────────────────────────────────────────────────── */
 .compare-winner-a { color: #4ade80; font-weight: 700; }
 .compare-winner-b { color: #60a5fa; font-weight: 700; }
 .compare-tie      { color: #94a3b8; }
 
-/* ── Chat message ────────────────────────────────────────────────── */
+/* ── Chat message ────────────────────────────────────────────────────────── */
 .chat-box {
-    background: #101320;
-    border: 1px solid #1e2538;
-    border-radius: 14px;
+    background: rgba(11,14,22,0.85);
+    border: 1px solid rgba(255,255,255,0.04);
+    border-radius: 16px;
     padding: 16px 20px;
     margin-bottom: 10px;
     font-size: 13px;
-    line-height: 1.6;
+    line-height: 1.7;
 }
 
-/* ── Progress bar ────────────────────────────────────────────────── */
-.stProgress > div > div { background: linear-gradient(90deg, #4f6ef7, #818cf8); }
+/* ── Progress bar ────────────────────────────────────────────────────────── */
+.stProgress > div > div { background: linear-gradient(90deg, #4f6ef7, #818cf8); border-radius: 8px; }
 
-/* ── Buttons ─────────────────────────────────────────────────────── */
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
 .stButton > button {
-    background: linear-gradient(135deg, #4f6ef7, #6366f1);
+    background: linear-gradient(135deg, #4f6ef7 0%, #6366f1 100%);
     color: white;
     border: none;
-    border-radius: 10px;
-    padding: 12px 24px;
-    font-weight: 600;
+    border-radius: 12px;
+    padding: 12px 28px;
+    font-weight: 700;
     font-size: 14px;
-    transition: all 0.2s;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: 0.2px;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 24px rgba(79,110,247,0.25);
 }
 .stButton > button:hover {
-    background: linear-gradient(135deg, #3b5ae8, #4f46e5);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 24px rgba(79,110,247,0.35);
+    background: linear-gradient(135deg, #3b5ae8 0%, #4f46e5 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 36px rgba(79,110,247,0.4);
 }
+.stButton > button:active { transform: translateY(0); }
 
-/* ── Text area ───────────────────────────────────────────────────── */
+/* ── Text area ───────────────────────────────────────────────────────────── */
 .stTextArea textarea {
-    background: #0d1018 !important;
-    border: 1px solid #1e2538 !important;
+    background: rgba(9,11,19,0.8) !important;
+    border: 1px solid rgba(255,255,255,0.06) !important;
     color: #e2e8f0 !important;
-    border-radius: 10px !important;
+    border-radius: 12px !important;
     font-size: 13px !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    line-height: 1.7 !important;
 }
 .stTextArea textarea:focus {
-    border-color: #4f6ef7 !important;
-    box-shadow: 0 0 0 3px rgba(79,110,247,0.12) !important;
+    border-color: rgba(79,110,247,0.45) !important;
+    box-shadow: 0 0 0 3px rgba(79,110,247,0.1) !important;
 }
 
-/* ── Tabs ─────────────────────────────────────────────────────────── */
+/* ── Tabs ─────────────────────────────────────────────────────────────────── */
 .stTabs [data-baseweb="tab-list"] {
-    background: #0d1018;
-    border-radius: 12px;
-    padding: 4px;
-    gap: 2px;
-    border: 1px solid #1a1e2e;
+    background: rgba(9,11,19,0.85);
+    border-radius: 14px;
+    padding: 5px;
+    gap: 3px;
+    border: 1px solid rgba(255,255,255,0.05);
 }
 .stTabs [data-baseweb="tab"] {
-    border-radius: 9px;
-    color: #6b7db5;
-    font-weight: 500;
+    border-radius: 10px;
+    color: #3a4a6b;
+    font-weight: 600;
     font-size: 13px;
-    padding: 8px 20px;
+    padding: 9px 22px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    transition: color 0.2s;
 }
 .stTabs [aria-selected="true"] {
-    background: linear-gradient(135deg, #1e2538, #252d45) !important;
+    background: linear-gradient(135deg, rgba(79,110,247,0.18), rgba(99,102,241,0.12)) !important;
     color: #e2e8f0 !important;
+    box-shadow: 0 2px 16px rgba(79,110,247,0.15), inset 0 1px 0 rgba(255,255,255,0.05);
 }
 
-/* ── Sidebar logo ────────────────────────────────────────────────── */
+/* ── Sidebar logo ────────────────────────────────────────────────────────── */
 .logo-area {
     text-align: center;
-    padding: 24px 0 28px 0;
-    border-bottom: 1px solid #1a1e2e;
-    margin-bottom: 28px;
+    padding: 28px 0 32px 0;
+    border-bottom: 1px solid rgba(79,110,247,0.08);
+    margin-bottom: 24px;
+}
+.logo-icon {
+    font-size: 46px;
+    margin-bottom: 10px;
+    display: block;
+    filter: drop-shadow(0 0 24px rgba(79,110,247,0.5));
+    animation: float 4s ease-in-out infinite;
+}
+@keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-7px); }
 }
 .logo-title {
-    font-size: 20px;
+    font-size: 21px;
     font-weight: 800;
-    background: linear-gradient(135deg, #4f6ef7, #a78bfa);
+    background: linear-gradient(135deg, #e2e8f0 0%, #818cf8 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    letter-spacing: -0.3px;
+    letter-spacing: -0.5px;
 }
 .logo-sub {
     font-size: 10px;
-    color: #3d4a68;
+    color: #25304a;
     margin-top: 4px;
-    letter-spacing: 1.5px;
+    letter-spacing: 2px;
     text-transform: uppercase;
+    font-weight: 600;
 }
 .logo-version {
-    display: inline-block;
-    background: rgba(79,110,247,0.12);
-    border: 1px solid rgba(79,110,247,0.2);
-    border-radius: 8px;
-    padding: 2px 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(79,110,247,0.1);
+    border: 1px solid rgba(79,110,247,0.18);
+    border-radius: 100px;
+    padding: 3px 12px;
     font-size: 10px;
     color: #6d8ef7;
-    margin-top: 6px;
+    margin-top: 8px;
+    font-weight: 700;
 }
 
-hr { border-color: #141820 !important; margin: 20px 0; }
-.streamlit-expanderHeader { background: #101320 !important; border-radius: 10px !important; color: #6b7db5 !important; }
+hr { border-color: rgba(255,255,255,0.04) !important; margin: 20px 0; }
+.streamlit-expanderHeader {
+    background: rgba(11,14,22,0.8) !important;
+    border-radius: 12px !important;
+    color: #6b7db5 !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-weight: 600 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -393,8 +509,8 @@ def render_candidate_card(rank, result, jd_profile=None):
         st.markdown(f"""
         <div style="text-align:center;padding:14px;background:#080a10;border-radius:14px;border:1px solid #1e2538;">
           <div style="font-size:10px;color:#3d4a68;text-transform:uppercase;letter-spacing:1.2px;">Match Score</div>
-          <div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#4f6ef7,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;">{final:.1f}</div>
-          <div style="font-size:10px;color:#3d4a68;">out of 100</div>
+          <div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#4f6ef7,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;">{final/10:.1f}</div>
+          <div style="font-size:10px;color:#3d4a68;">out of 10</div>
           <div style="margin-top:6px;"><span class="score-pill {pill}">{verdict}</span></div>
         </div>
         """, unsafe_allow_html=True)
@@ -558,8 +674,8 @@ def render_match_card(rank, r, jd_profile=None):
         st.markdown(f"""
         <div style="text-align:center;padding:14px;background:#080a10;border-radius:14px;border:1px solid #1e2538;">
           <div style="font-size:10px;color:#3d4a68;text-transform:uppercase;letter-spacing:1.2px;">Fit Score</div>
-          <div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#4f6ef7,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;">{fit:.0f}</div>
-          <div style="font-size:10px;color:#3d4a68;">out of 100</div>
+          <div style="font-size:38px;font-weight:900;background:linear-gradient(135deg,#4f6ef7,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;">{fit/10:.1f}</div>
+          <div style="font-size:10px;color:#3d4a68;">out of 10</div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -619,17 +735,17 @@ def render_analytics(results, jd_profile=None):
 
     # ── Summary cards ─────────────────────────────────────────────────────────
     c1, c2, c3, c4, c5, c6 = st.columns(6)
-    for col, label, val, sub in [
-        (c1, "Total Ranked",    len(results),    "candidates"),
-        (c2, "Shortlisted",     shortlisted,     "score ≥ 65"),
-        (c3, "Worth Considering", consider,      "score 35–64"),
-        (c4, "Rejected",        rejected,        "score < 35"),
-        (c5, "Open to Work",    open_n,          "actively looking"),
-        (c6, "Suspicious",      honeypots,       "flagged profiles"),
+    for col, label, val, sub, color in [
+        (c1, "Total Ranked",      len(results),  "candidates",       "blue"),
+        (c2, "Shortlisted",       shortlisted,   "score ≥ 65",       "green"),
+        (c3, "Worth Considering", consider,      "score 35–64",      "cyan"),
+        (c4, "Rejected",          rejected,      "score < 35",        "red"),
+        (c5, "Open to Work",      open_n,        "actively looking",  "purple"),
+        (c6, "Suspicious",        honeypots,     "flagged profiles",  "amber"),
     ]:
         with col:
             st.markdown(f"""
-            <div class="metric-card">
+            <div class="metric-card {color}">
               <h4>{label}</h4>
               <div class="value">{val}</div>
               <div class="sub">{sub}</div>
@@ -691,7 +807,7 @@ def render_analytics(results, jd_profile=None):
         freq = Counter(all_cand_skills)
         rows = [{"Skill": sk, "Candidates with skill": freq.get(sk, 0),
                  "Coverage %": f"{freq.get(sk,0)/len(results)*100:.0f}%"} for sk in mandatory]
-        st.dataframe(pd.DataFrame(rows), use_container_width=True)
+        st.dataframe(pd.DataFrame(rows), width='stretch')
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -848,13 +964,14 @@ def render_chat(results, jd_profile):
 with st.sidebar:
     st.markdown("""
     <div class="logo-area">
-      <div class="logo-title">🧠 TalentMind AI</div>
+      <div class="logo-icon">🧠</div>
+      <div class="logo-title">TalentMind AI</div>
       <div class="logo-sub">Intelligent Recruiter</div>
-      <div class="logo-version">v2.0</div>
+      <div class="logo-version">✶ v2.0</div>
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown("### 🧭 Workflow")
+    st.markdown('<p style="font-size:10px;font-weight:700;color:#2d3a55;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;margin-top:0;">⚡ Workflow Mode</p>', unsafe_allow_html=True)
     workflow = st.radio(
         "Workflow",
         ["📤 Match uploaded resumes", "🗄 Search candidate database"],
@@ -862,8 +979,28 @@ with st.sidebar:
     )
     upload_mode = workflow.startswith("📤")
 
-    st.markdown("---")
-    st.markdown("### 📋 Job Description")
+    st.markdown("""
+    <div style="margin:16px 0 8px 0;padding:14px 14px;background:rgba(79,110,247,0.04);border:1px solid rgba(79,110,247,0.08);border-radius:14px;">
+      <div style="font-size:10px;color:#2d3a55;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;margin-bottom:14px;">How it works</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:flex-start;gap:10px;">
+          <div style="min-width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0;">1</div>
+          <div><div style="font-size:12px;font-weight:700;color:#c4cfe8;">Choose workflow</div><div style="font-size:11px;color:#3a4a6b;margin-top:2px;">Upload resumes or search DB</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;">
+          <div style="min-width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#4f6ef7,#6366f1);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0;">2</div>
+          <div><div style="font-size:12px;font-weight:700;color:#c4cfe8;">Add job description</div><div style="font-size:11px;color:#3a4a6b;margin-top:2px;">Paste or use sample JD</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;">
+          <div style="min-width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0;">3</div>
+          <div><div style="font-size:12px;font-weight:700;color:#c4cfe8;">Run AI analysis</div><div style="font-size:11px;color:#3a4a6b;margin-top:2px;">Get ranked candidates + insights</div></div>
+        </div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown('<hr style="border-color:rgba(255,255,255,0.04)!important;margin:16px 0;">', unsafe_allow_html=True)
+    st.markdown('<p style="font-size:10px;font-weight:700;color:#2d3a55;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;">📋 Job Description</p>', unsafe_allow_html=True)
     jd_mode = st.radio("Input method", ["Use sample JD", "Paste your own JD"], label_visibility="collapsed")
 
     if jd_mode == "Use sample JD":
@@ -912,7 +1049,7 @@ with st.sidebar:
         )
         if uploaded_resumes:
             st.caption(f"{len(uploaded_resumes)} resume(s) ready.")
-        run_btn = st.button("🤖 Match Resumes to JD", use_container_width=True)
+        run_btn = st.button("🤖 Match Resumes to JD", width='stretch')
     else:
         st.markdown("### 🎛 Filters")
         top_n = st.slider("Top candidates", 5, 50, 20, step=5)
@@ -924,7 +1061,7 @@ with st.sidebar:
         )
         open_only = st.checkbox("Open to work only", value=False)
         st.markdown("---")
-        run_btn = st.button("🚀 Rank Candidates", use_container_width=True)
+        run_btn = st.button("🚀 Rank Candidates", width='stretch')
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -953,11 +1090,10 @@ else:
     header_sub   = "Semantic understanding · Experience fit · Behavioral signals · Fake profile detection · Explainable AI"
 
 st.markdown(f"""
-<div style="padding: 28px 0 12px 0;">
-  <h1 style="font-size:30px;font-weight:900;color:#e2e8f0;margin:0;letter-spacing:-0.5px;">
-    🧠 {header_title}
-  </h1>
-  <p style="color:#3d4a68;margin-top:6px;font-size:14px;">{header_sub}</p>
+<div class="hero-header">
+  <div class="hero-badge">✨ AI-Powered Recruiting</div>
+  <div class="hero-title">{header_title}</div>
+  <div class="hero-sub">{header_sub}</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -1019,16 +1155,16 @@ if upload_mode and st.session_state.match_results is not None:
     avg    = sum(r["fit_score"] for r in results) / len(results) if results else 0
 
     c1, c2, c3, c4, c5 = st.columns(5)
-    for col, label, val, sub in [
-        (c1, "Resumes Analyzed", len(results),       "total"),
-        (c2, "Strong Fits",      strong,              "score ≥ 75"),
-        (c3, "Good Fits",        good,                "score 60–74"),
-        (c4, "Avg Fit Score",    f"{avg:.0f}",        "out of 100"),
-        (c5, "Analysis Time",    f"{elapsed:.1f}s",   ""),
+    for col, label, val, sub, color in [
+        (c1, "Resumes Analyzed", len(results),          "total",        "blue"),
+        (c2, "Strong Fits",      strong,                 "score >= 7.5", "green"),
+        (c3, "Good Fits",        good,                   "score 6.0-7.4","cyan"),
+        (c4, "Avg Fit Score",    f"{avg/10:.1f}",        "out of 10",    "purple"),
+        (c5, "Analysis Time",    f"{elapsed:.1f}s",      "",             "amber"),
     ]:
         with col:
             st.markdown(f"""
-            <div class="metric-card">
+            <div class="metric-card {color}">
               <h4>{label}</h4>
               <div class="value">{val}</div>
               <div class="sub">{sub}</div>
@@ -1084,7 +1220,7 @@ if upload_mode and st.session_state.match_results is not None:
                 data=df.to_csv(index=False).encode("utf-8"),
                 file_name="resume_fit_report.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width='stretch',
             )
         with col_json:
             st.download_button(
@@ -1092,7 +1228,7 @@ if upload_mode and st.session_state.match_results is not None:
                 data=json.dumps(results, indent=2, default=str).encode("utf-8"),
                 file_name="resume_fit_report.json",
                 mime="application/json",
-                use_container_width=True,
+                width='stretch',
             )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1186,7 +1322,7 @@ elif (not upload_mode) and st.session_state.results is not None:
                 data=df.to_csv(index=False).encode("utf-8"),
                 file_name="talentmind_results.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width='stretch',
             )
         with col_json:
             export_data = [{
@@ -1198,7 +1334,7 @@ elif (not upload_mode) and st.session_state.results is not None:
                 data=json.dumps(export_data, indent=2, default=str).encode("utf-8"),
                 file_name="talentmind_results.json",
                 mime="application/json",
-                use_container_width=True,
+                width='stretch',
             )
         with col_txt:
             # Plain-text recruiter summary
@@ -1229,77 +1365,105 @@ elif (not upload_mode) and st.session_state.results is not None:
                 data=txt_content.encode("utf-8"),
                 file_name="recruiter_summary.txt",
                 mime="text/plain",
-                use_container_width=True,
+                width='stretch',
             )
 
         st.markdown("---")
         st.markdown("#### Preview (Top 10 rows)")
-        st.dataframe(df.head(10), use_container_width=True)
+        st.dataframe(df.head(10), width='stretch')
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Empty state
+# Empty state — Onboarding
 # ─────────────────────────────────────────────────────────────────────────────
 else:
     if upload_mode:
         st.markdown("""
-        <div style="text-align:center;padding:80px 40px;color:#3d4a68;">
-          <div style="font-size:64px;margin-bottom:20px;">📤</div>
-          <h2 style="color:#6b7db5;font-size:20px;font-weight:700;">Match resumes to your job description</h2>
-          <p style="font-size:14px;margin-top:8px;">
-            1. Add your JD &nbsp;→&nbsp; 2. Upload resumes &nbsp;→&nbsp; 3. Click <strong style="color:#4f6ef7;">Match Resumes to JD</strong>
-          </p>
-          <div style="display:flex;justify-content:center;gap:24px;margin-top:40px;flex-wrap:wrap;">
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">📄</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">PDF, DOCX & TXT resumes</div>
+        <div style="padding:60px 20px;text-align:center;">
+          <div style="max-width:760px;margin:0 auto;">
+            <div style="font-size:68px;margin-bottom:20px;filter:drop-shadow(0 0 32px rgba(79,110,247,0.5));">📤</div>
+            <h2 style="font-size:26px;font-weight:800;color:#e2e8f0;letter-spacing:-0.5px;margin-bottom:10px;">Match Resumes to Your Job Description</h2>
+            <p style="font-size:14px;color:#3a4a6b;line-height:1.7;margin-bottom:36px;max-width:480px;margin-left:auto;margin-right:auto;">
+              Upload resumes and let TalentMind AI instantly score each candidate against your JD with skill heatmaps and AI explanations.
+            </p>
+            <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:48px;flex-wrap:wrap;">
+              <span style="background:rgba(79,110,247,0.1);border:1px solid rgba(79,110,247,0.22);border-radius:100px;padding:8px 18px;font-size:12px;font-weight:700;color:#818cf8;">① Add JD in sidebar</span>
+              <span style="color:#1e2a40;font-size:20px;">→</span>
+              <span style="background:rgba(79,110,247,0.1);border:1px solid rgba(79,110,247,0.22);border-radius:100px;padding:8px 18px;font-size:12px;font-weight:700;color:#818cf8;">② Upload resumes</span>
+              <span style="color:#1e2a40;font-size:20px;">→</span>
+              <span style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.22);border-radius:100px;padding:8px 18px;font-size:12px;font-weight:700;color:#10b981;">③ Click Match 🚀</span>
             </div>
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">🎯</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">Fit score + verdict per candidate</div>
-            </div>
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">🗺️</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">Skill heatmap (matched vs missing)</div>
-            </div>
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">💬</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">Plain-English explanation</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">📄</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">Multi-format</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">PDF, DOCX & TXT supported</div>
+              </div>
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">🎯</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">Fit Score</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">0–100 score + verdict</div>
+              </div>
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">🗺️</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">Skill Heatmap</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">Matched vs missing</div>
+              </div>
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">💬</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">AI Explanation</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">Plain-English assessment</div>
+              </div>
             </div>
           </div>
         </div>
         """, unsafe_allow_html=True)
     else:
         st.markdown("""
-        <div style="text-align:center;padding:80px 40px;color:#3d4a68;">
-          <div style="font-size:64px;margin-bottom:20px;">🧠</div>
-          <h2 style="color:#6b7db5;font-size:20px;font-weight:700;">TalentMind AI v2.0 — Ready</h2>
-          <p style="font-size:14px;margin-top:8px;">
-            Paste a job description in the sidebar and click <strong style="color:#4f6ef7;">Rank Candidates</strong>
-          </p>
-          <div style="display:flex;justify-content:center;gap:24px;margin-top:40px;flex-wrap:wrap;">
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">🔍</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">Intelligent JD parsing</div>
+        <div style="padding:60px 20px;text-align:center;">
+          <div style="max-width:900px;margin:0 auto;">
+            <div style="font-size:68px;margin-bottom:20px;filter:drop-shadow(0 0 32px rgba(79,110,247,0.5));">🧠</div>
+            <h2 style="font-size:26px;font-weight:800;color:#e2e8f0;letter-spacing:-0.5px;margin-bottom:10px;">TalentMind AI — Ready to Rank</h2>
+            <p style="font-size:14px;color:#3a4a6b;line-height:1.7;margin-bottom:36px;max-width:480px;margin-left:auto;margin-right:auto;">
+              Paste a job description in the sidebar and click <strong style="color:#818cf8;">Rank Candidates</strong> to score your entire talent database instantly.
+            </p>
+            <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:48px;flex-wrap:wrap;">
+              <span style="background:rgba(79,110,247,0.1);border:1px solid rgba(79,110,247,0.22);border-radius:100px;padding:8px 18px;font-size:12px;font-weight:700;color:#818cf8;">① Paste JD</span>
+              <span style="color:#1e2a40;font-size:20px;">→</span>
+              <span style="background:rgba(79,110,247,0.1);border:1px solid rgba(79,110,247,0.22);border-radius:100px;padding:8px 18px;font-size:12px;font-weight:700;color:#818cf8;">② Set filters</span>
+              <span style="color:#1e2a40;font-size:20px;">→</span>
+              <span style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.22);border-radius:100px;padding:8px 18px;font-size:12px;font-weight:700;color:#10b981;">③ Rank Candidates 🚀</span>
             </div>
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">📊</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">7-dimensional candidate scoring</div>
-            </div>
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">⚖️</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">Candidate-vs-candidate comparison</div>
-            </div>
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">💬</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">AI recruiter chat</div>
-            </div>
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">🛡️</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">Enhanced fake profile detection</div>
-            </div>
-            <div style="background:#101320;border:1px solid #1e2538;border-radius:14px;padding:22px 30px;max-width:180px;">
-              <div style="font-size:28px;">📥</div>
-              <div style="font-size:13px;color:#6b7db5;margin-top:8px;">CSV · JSON · Recruiter Summary</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">🔍</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">Smart JD Parsing</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">Extracts skills, seniority & domain</div>
+              </div>
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">📊</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">7D Scoring</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">Semantic · Experience · Behavioral</div>
+              </div>
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">⚖️</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">Comparison</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">Side-by-side candidate battle</div>
+              </div>
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">💬</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">AI Chat</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">Ask anything about any candidate</div>
+              </div>
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">🛡️</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">Fake Detection</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">Honeypot scoring for suspicious CVs</div>
+              </div>
+              <div style="background:rgba(11,14,22,0.9);border:1px solid rgba(255,255,255,0.04);border-radius:16px;padding:22px 14px;">
+                <div style="font-size:28px;margin-bottom:10px;">📥</div>
+                <div style="font-size:13px;font-weight:700;color:#c4cfe8;margin-bottom:4px;">Export</div>
+                <div style="font-size:11px;color:#3a4a6b;line-height:1.5;">CSV · JSON · Recruiter Summary</div>
+              </div>
             </div>
           </div>
         </div>
