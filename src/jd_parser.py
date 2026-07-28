@@ -1,9 +1,10 @@
 # src/jd_parser.py
 # Module 1 — Intelligent Job Description Parser
 # Extracts structured fields from raw JD text using regex + keyword rules.
-# No ML model required — fast, offline, deterministic.
+# Enhanced with optional Kimi K3 LLM-powered parsing for richer NLU.
 
 import re
+import json
 from typing import Optional
 
 # ── Seniority keywords ─────────────────────────────────────────────────────────
@@ -324,3 +325,107 @@ def experience_fit_score(candidate_years: float, exp_min: int, exp_max: int) -> 
     if candidate_years < exp_min:
         return max(candidate_years / max(exp_min, 1), 0.0)
     return 0.7
+
+
+# ── Kimi K3 LLM-powered JD parsing ────────────────────────────────────────────
+
+_KIMI_JD_SYSTEM = """
+You are an expert technical recruiter and job description analyst.
+Your task is to extract structured information from a job description.
+
+RETURN ONLY valid JSON — no markdown, no explanations, no prose.
+The JSON must have exactly these keys:
+
+{
+  "title": "<job title>",
+  "seniority": "<one of: Intern | Junior | Mid | Senior | Staff | Manager>",
+  "experience_min": <integer years, 0 if not stated>,
+  "experience_max": <integer years, 0 if not stated>,
+  "experience_label": "<human-readable e.g. '5–9 years' or 'Not specified'>",
+  "mandatory_skills": ["skill1", "skill2"],
+  "preferred_skills": ["skill1", "skill2"],
+  "all_skills": ["skill1", "skill2"],
+  "implicit_skills": ["inferred skill1"],
+  "soft_skills": ["communication", "leadership"],
+  "culture_signals": ["fast-paced startup", "on-call rotation"],
+  "domain": "<primary technical domain>",
+  "location": "<city or 'Not specified'>",
+  "mode": "<Remote | Hybrid | On-site | Not specified>",
+  "summary": "<2-3 sentence holistic JD summary for recruiters>"
+}
+
+Rules:
+- mandatory_skills: explicitly required, must-have
+- preferred_skills: nice-to-have, bonus, preferred
+- implicit_skills: inferred from context (e.g. 'manages petabyte data' → Spark, BigQuery)
+- culture_signals: tone/culture hints (startup pace, work-life balance, on-call, etc.)
+- soft_skills: interpersonal/communication/leadership requirements
+- all_skills: union of mandatory + preferred + implicit
+"""
+
+
+def parse_jd_with_kimi(jd_text: str) -> dict:
+    """
+    Parse a job description using Kimi K3 LLM for richer, more nuanced extraction.
+    Extracts implicit skills, culture signals, soft skills, and a holistic summary.
+
+    Falls back to parse_jd() (regex) if Kimi is unavailable.
+
+    Returns the same base schema as parse_jd(), plus extra keys:
+        - implicit_skills  (list[str])
+        - soft_skills      (list[str])
+        - culture_signals  (list[str])
+        - summary          (str)
+        - parsed_by        (str: 'kimi' | 'regex')
+    """
+    if not jd_text or not jd_text.strip():
+        result = _empty_jd_profile()
+        result["parsed_by"] = "regex"
+        return result
+
+    try:
+        from kimi_client import kimi_json, is_available
+        if not is_available():
+            raise RuntimeError("Kimi not available")
+
+        parsed = kimi_json(
+            messages=[{"role": "user", "content": jd_text.strip()}],
+            system_prompt=_KIMI_JD_SYSTEM,
+            temperature=0.1,
+            max_tokens=1200,
+        )
+
+        if parsed and isinstance(parsed, dict) and "title" in parsed:
+            # Normalise types to be safe
+            parsed.setdefault("experience_min",  0)
+            parsed.setdefault("experience_max",  0)
+            parsed.setdefault("experience_label", "Not specified")
+            parsed.setdefault("mandatory_skills", [])
+            parsed.setdefault("preferred_skills", [])
+            parsed.setdefault("all_skills",       [])
+            parsed.setdefault("implicit_skills",  [])
+            parsed.setdefault("soft_skills",      [])
+            parsed.setdefault("culture_signals",  [])
+            parsed.setdefault("domain",    "General ML / AI")
+            parsed.setdefault("location",  "Not specified")
+            parsed.setdefault("mode",      "Not specified")
+            parsed.setdefault("summary",   "")
+            parsed.setdefault("seniority", "Mid")
+            parsed["experience_min"] = int(parsed["experience_min"] or 0)
+            parsed["experience_max"] = int(parsed["experience_max"] or 0)
+            parsed["parsed_by"] = "kimi"
+            return parsed
+
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).warning(f"Kimi JD parse failed ({e}), using regex fallback")
+
+    # Fallback to regex parser
+    result = parse_jd(jd_text)
+    result["implicit_skills"]  = []
+    result["soft_skills"]      = []
+    result["culture_signals"]  = []
+    result["summary"]          = ""
+    result["parsed_by"]        = "regex"
+    return result
+

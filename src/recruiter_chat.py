@@ -315,7 +315,11 @@ def chat(question: str, results: list[dict], jd_profile: dict | None = None) -> 
             "- *Show flagged candidates*"
         )
 
-    # ── Fallback ───────────────────────────────────────────────────────────────
+    # ── Fallback — try Kimi K3 for intelligent open-ended answer ──────────────
+    kimi_reply = chat_with_kimi(question, results, jd_profile)
+    if kimi_reply:
+        return kimi_reply
+
     return (
         f"🤔 I'm not sure how to answer that. I found **{len(results)}** ranked candidates.\n\n"
         "Try asking:\n"
@@ -324,4 +328,108 @@ def chat(question: str, results: list[dict], jd_profile: dict | None = None) -> 
         "- *Show me the top 3*\n"
         "- *Who is open to work?*\n\n"
         "Type **help** for the full list of questions I can answer."
+    )
+
+
+# ── Kimi K3 Recruiter Chat ─────────────────────────────────────────────────────
+
+_KIMI_CHAT_SYSTEM = """
+You are an expert AI recruiter assistant helping a hiring manager analyse shortlisted candidates.
+You have access to structured data about ranked candidates and the job description.
+
+You MUST:
+- Be concise, specific, and actionable
+- Reference candidates by name and rank (e.g. "#2 Candidate X")
+- Use actual scores and skills from the data
+- Use markdown formatting (bold, bullet lists)
+- Never invent information not present in the data
+- For comparisons, clearly state which candidate is better and why
+- Give interview tips when asked about gaps or weaknesses
+"""
+
+
+def _build_context_for_kimi(results: list[dict], jd_profile: dict | None) -> str:
+    """Build a compact JSON context string for Kimi from pipeline results."""
+    jd_ctx = {}
+    if jd_profile:
+        jd_ctx = {
+            "title":            jd_profile.get("title", ""),
+            "seniority":        jd_profile.get("seniority", ""),
+            "experience_label": jd_profile.get("experience_label", ""),
+            "mandatory_skills": jd_profile.get("mandatory_skills", [])[:8],
+            "preferred_skills": jd_profile.get("preferred_skills", [])[:5],
+            "domain":           jd_profile.get("domain", ""),
+        }
+
+    cands = []
+    for i, r in enumerate(results[:15], 1):  # top 15 to stay within token budget
+        sc = r.get("scores", {})
+        bh = r.get("behavioral", {})
+        cands.append({
+            "rank":             i,
+            "name":             r.get("name", ""),
+            "headline":         r.get("headline", ""),
+            "experience_years": r.get("experience_years", 0),
+            "location":         r.get("location", ""),
+            "skills":           r.get("skills", [])[:10],
+            "final_score":      sc.get("final_score", 0),
+            "semantic_pct":     round(sc.get("semantic", 0) * 100, 1),
+            "production":       sc.get("production", 0),
+            "behavioral":       sc.get("behavioral", 0),
+            "assessment":       sc.get("assessment", 0),
+            "experience_fit":   round(sc.get("experience_fit", 0) * 100, 1),
+            "honeypot_penalty": sc.get("honeypot_penalty", 0),
+            "open_to_work":     bh.get("open_to_work", False),
+            "notice_days":      bh.get("notice_period_days", "?"),
+            "current_title":    r.get("current_title", ""),
+            "current_company":  r.get("current_company", ""),
+        })
+
+    return json.dumps(
+        {"job_description": jd_ctx, "ranked_candidates": cands},
+        ensure_ascii=False, indent=2,
+    )
+
+
+def chat_with_kimi(
+    question: str,
+    results: list[dict],
+    jd_profile: dict | None = None,
+    history: list[dict] | None = None,
+) -> str | None:
+    """
+    Answer a recruiter question using Kimi K3 with full candidate context.
+
+    Args:
+        question   : The recruiter's question
+        results    : Ranked pipeline results
+        jd_profile : Parsed JD profile
+        history    : Optional prior conversation turns for multi-turn memory
+
+    Returns:
+        str: Markdown-formatted answer from Kimi, or None if unavailable.
+    """
+    try:
+        from kimi_client import kimi_chat, is_available
+        if not is_available() or not results:
+            return None
+    except ImportError:
+        return None
+
+    context_str = _build_context_for_kimi(results, jd_profile)
+    full_system = (
+        _KIMI_CHAT_SYSTEM
+        + "\n\n---\n**Candidate Data (JSON):**\n"
+        + context_str
+    )
+
+    messages = list(history or [])
+    messages.append({"role": "user", "content": question})
+
+    return kimi_chat(
+        messages=messages,
+        system_prompt=full_system,
+        temperature=0.45,
+        max_tokens=1200,
+        timeout=25.0,
     )

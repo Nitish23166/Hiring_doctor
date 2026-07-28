@@ -11,9 +11,13 @@ from collections import Counter
 from config import JD_PATH
 from pipeline import run_pipeline
 from resume_matcher import match_resumes
-from jd_parser import parse_jd
+from jd_parser import parse_jd, parse_jd_with_kimi
 from comparator import compare_candidates
-from recruiter_chat import chat
+from recruiter_chat import chat, chat_with_kimi
+from kimi_client import kimi_status as _kimi_status
+
+# Kimi status — evaluated once at startup
+_KIMI = _kimi_status()
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Page Config
@@ -603,9 +607,77 @@ def render_candidate_card(rank, result, jd_profile=None):
                             st.markdown(f'<div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">🎓 {deg} — {inst} {yr}</div>', unsafe_allow_html=True)
 
         with tab_explain:
+            holistic = result.get("holistic_explanation")
+
+            # ── Kimi K3 Holistic Panel (shown when Kimi is enabled) ─────────────
+            if holistic:
+                # Recommendation badge
+                rec = holistic.get("recommendation", "Consider")
+                rec_colors = {
+                    "Shortlist": ("#10b981", "rgba(16,185,129,0.1)"),
+                    "Interview": ("#4f6ef7", "rgba(79,110,247,0.1)"),
+                    "Consider":  ("#fbbf24", "rgba(251,191,36,0.1)"),
+                    "Pass":      ("#f87171", "rgba(239,68,68,0.1)"),
+                }
+                rc, rbg = rec_colors.get(rec, ("#94a3b8", "rgba(100,116,139,0.1)"))
+                st.markdown(f"""
+                <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+                  <div style="background:{rbg};border:1px solid {rc};border-radius:100px;
+                              padding:6px 20px;font-size:13px;font-weight:800;color:{rc};
+                              letter-spacing:0.5px;">
+                    ✦ {rec}
+                  </div>
+                  <div style="font-size:14px;font-weight:600;color:#c4cfe8;">
+                    {holistic.get('headline', '')}
+                  </div>
+                  <div style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;
+                              background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.25);
+                              border-radius:100px;padding:4px 12px;font-size:10px;font-weight:700;
+                              color:#a78bfa;letter-spacing:0.5px;">✨ Kimi K3 Analysis</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+                # Narrative
+                narrative = holistic.get("narrative", "")
+                if narrative:
+                    st.markdown(f'<div style="font-size:13px;color:#94a3b8;line-height:1.8;">'
+                                + narrative.replace("\n", "<br>")
+                                + "</div>", unsafe_allow_html=True)
+
+                kh1, kh2, kh3 = st.columns(3)
+                with kh1:
+                    strengths = holistic.get("strengths", [])
+                    if strengths:
+                        st.markdown('<div class="section-header" style="margin-top:16px;">Key Strengths</div>',
+                                    unsafe_allow_html=True)
+                        for s in strengths[:5]:
+                            st.markdown(f'<p style="font-size:12px;color:#6ee7b7;margin:4px 0;">✓ {s}</p>',
+                                        unsafe_allow_html=True)
+                with kh2:
+                    risks = holistic.get("risk_flags", [])
+                    if risks:
+                        st.markdown('<div class="section-header" style="margin-top:16px;">Risk Flags</div>',
+                                    unsafe_allow_html=True)
+                        for r_item in risks[:4]:
+                            st.markdown(f'<p style="font-size:12px;color:#f87171;margin:4px 0;">⚠ {r_item}</p>',
+                                        unsafe_allow_html=True)
+                with kh3:
+                    qs = holistic.get("interview_questions", [])
+                    if qs:
+                        st.markdown('<div class="section-header" style="margin-top:16px;">Interview Questions</div>',
+                                    unsafe_allow_html=True)
+                        for q_item in qs[:3]:
+                            st.markdown(f'<p style="font-size:12px;color:#818cf8;margin:4px 0;">❓ {q_item}</p>',
+                                        unsafe_allow_html=True)
+
+                st.markdown("<hr style='border-color:rgba(255,255,255,0.04);margin:18px 0;'>",
+                            unsafe_allow_html=True)
+
+            # ── Classic rule-based explanation (always shown as reference) ────────
             col_e1, col_e2 = st.columns(2)
             with col_e1:
-                st.markdown('<div class="section-header">Why Selected ✓</div>', unsafe_allow_html=True)
+                header_label = "Why Selected ✓" if not holistic else "Rule-based: Why Selected ✓"
+                st.markdown(f'<div class="section-header">{header_label}</div>', unsafe_allow_html=True)
                 positives = explanation.get("positives", [])
                 if positives:
                     for p in positives:
@@ -615,7 +687,8 @@ def render_candidate_card(rank, result, jd_profile=None):
                         st.markdown(f'<p style="font-size:12px;color:#94a3b8;margin:5px 0;">• {b}</p>', unsafe_allow_html=True)
 
             with col_e2:
-                st.markdown('<div class="section-header">Key Gaps ✗</div>', unsafe_allow_html=True)
+                header_label = "Key Gaps ✗" if not holistic else "Rule-based: Key Gaps ✗"
+                st.markdown(f'<div class="section-header">{header_label}</div>', unsafe_allow_html=True)
                 why_not_reasons = why_not.get("reasons", [])
                 for r in why_not_reasons[:4]:
                     st.markdown(f'<p style="font-size:12px;color:#f87171;margin:5px 0;">{r}</p>', unsafe_allow_html=True)
@@ -970,6 +1043,39 @@ with st.sidebar:
       <div class="logo-version">✶ v2.0</div>
     </div>
     """, unsafe_allow_html=True)
+
+    # ── Kimi K3 Status Badge ───────────────────────────────────────────────────
+    if _KIMI.get("enabled"):
+        st.markdown(f"""
+        <div style="display:flex;align-items:center;gap:8px;background:rgba(139,92,246,0.08);
+                    border:1px solid rgba(139,92,246,0.2);border-radius:10px;padding:8px 12px;
+                    margin-bottom:12px;">
+          <div style="width:7px;height:7px;border-radius:50%;background:#a78bfa;
+                      box-shadow:0 0 6px rgba(167,139,250,0.6);flex-shrink:0;"></div>
+          <div>
+            <div style="font-size:10px;font-weight:800;color:#a78bfa;letter-spacing:0.5px;">
+              ✨ KIMI K3 ACTIVE
+            </div>
+            <div style="font-size:10px;color:#3d4a68;margin-top:1px;">{_KIMI.get('model','')}</div>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
+    else:
+        st.markdown(f"""
+        <div style="display:flex;align-items:center;gap:8px;background:rgba(100,116,139,0.06);
+                    border:1px solid rgba(100,116,139,0.15);border-radius:10px;padding:8px 12px;
+                    margin-bottom:12px;">
+          <div style="width:7px;height:7px;border-radius:50%;background:#64748b;flex-shrink:0;"></div>
+          <div>
+            <div style="font-size:10px;font-weight:700;color:#64748b;letter-spacing:0.5px;">
+              KIMI K3 OFFLINE
+            </div>
+            <div style="font-size:10px;color:#2d3a55;margin-top:1px;">
+              {_KIMI.get('reason','Set KIMI_API_KEY in .env')}
+            </div>
+          </div>
+        </div>
+        """, unsafe_allow_html=True)
 
     st.markdown('<p style="font-size:10px;font-weight:700;color:#2d3a55;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;margin-top:0;">⚡ Workflow Mode</p>', unsafe_allow_html=True)
     workflow = st.radio(

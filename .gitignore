@@ -1,3 +1,6 @@
+# ── Secrets — never commit API keys ───────────────────────────────────────────
+.env
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

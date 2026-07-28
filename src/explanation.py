@@ -269,3 +269,118 @@ def generate_why_not_selected(candidate, scores, jd_profile=None):
         "reasons":        reasons if reasons else ["Score below shortlist threshold — no specific blocking issues."],
         "missing_skills": missing_skills,
     }
+
+
+# ── Kimi K3 Holistic Explanation ──────────────────────────────────────────────
+
+_HOLISTIC_SYSTEM = """
+You are a senior technical recruiter writing a detailed candidate assessment.
+You will receive a structured JSON containing a candidate’s profile, scores, and the job description profile.
+Write a holistic, honest, recruiter-quality narrative assessment.
+
+Format your response as a JSON with these keys:
+{
+  "headline": "<one-line verdict, e.g. 'Strong technical fit with minor availability concern'>",
+  "narrative": "<3-5 paragraph holistic analysis: fit summary, technical strengths, culture/soft-skill fit, gaps/risks, final hiring recommendation>",
+  "recommendation": "<one of: Shortlist | Interview | Consider | Pass>",
+  "risk_flags": ["<specific risk or concern>"],
+  "strengths": ["<key strength>"],
+  "interview_questions": ["<tailored question to probe a gap or verify a strength>"]
+}
+
+Be specific, objective, and actionable. Reference actual scores and skills from the data.
+Avoid generic phrases — make every sentence earn its place.
+Do NOT invent information not present in the data.
+Return ONLY the JSON — no prose, no markdown fences.
+"""
+
+
+def generate_holistic_explanation(
+    candidate: dict,
+    scores: dict,
+    jd_profile: dict | None = None,
+) -> dict | None:
+    """
+    Module 2+ — Kimi K3 Holistic Explanation.
+    Generates a rich, recruiter-quality narrative for a candidate.
+
+    Args:
+        candidate  : Raw candidate record
+        scores     : Full score dict from pipeline
+        jd_profile : Parsed JD profile (preferably from parse_jd_with_kimi)
+
+    Returns:
+        dict with keys: headline, narrative, recommendation, risk_flags,
+                        strengths, interview_questions
+        Returns None if Kimi is unavailable (caller should fall back to rule-based).
+    """
+    try:
+        from kimi_client import kimi_json, is_available
+        if not is_available():
+            return None
+    except ImportError:
+        return None
+
+    profile  = candidate.get("profile", {})
+    skills   = candidate.get("skills", [])
+    career   = candidate.get("career_history", [])[:5]
+    signals  = candidate.get("redrob_signals", {})
+
+    # Build a compact context payload (keep tokens lean)
+    context = {
+        "candidate": {
+            "name":             profile.get("anonymized_name", "Candidate"),
+            "headline":         profile.get("headline", ""),
+            "experience_years": float(profile.get("years_of_experience", 0)),
+            "location":         profile.get("location", ""),
+            "top_skills":       [s["name"] for s in skills[:12]],
+            "notice_days":      signals.get("notice_period_days", "?"),
+            "open_to_work":     signals.get("open_to_work_flag", False),
+            "career_history":   [
+                {
+                    "title":   j.get("title", ""),
+                    "company": j.get("company", ""),
+                    "months":  j.get("duration_months", 0),
+                }
+                for j in career
+            ],
+        },
+        "scores": {
+            "final_score":      scores.get("final_score", 0),
+            "semantic_pct":     round(scores.get("semantic", 0) * 100, 1),
+            "experience_fit":   round(scores.get("experience_fit", 0) * 100, 1),
+            "production":       scores.get("production", 0),
+            "behavioral":       scores.get("behavioral", 0),
+            "assessment":       scores.get("assessment", 0),
+            "retrieval":        scores.get("retrieval", 0),
+            "honeypot_penalty": scores.get("honeypot_penalty", 0),
+        },
+        "jd_profile": {
+            "title":             (jd_profile or {}).get("title", ""),
+            "seniority":         (jd_profile or {}).get("seniority", ""),
+            "experience_label":  (jd_profile or {}).get("experience_label", ""),
+            "mandatory_skills":  (jd_profile or {}).get("mandatory_skills", [])[:10],
+            "preferred_skills":  (jd_profile or {}).get("preferred_skills", [])[:6],
+            "domain":            (jd_profile or {}).get("domain", ""),
+            "culture_signals":   (jd_profile or {}).get("culture_signals", []),
+        }
+    }
+
+    import json as _json
+    result = kimi_json(
+        messages=[{"role": "user", "content": _json.dumps(context, ensure_ascii=False)}],
+        system_prompt=_HOLISTIC_SYSTEM,
+        temperature=0.4,
+        max_tokens=1400,
+    )
+
+    if result and isinstance(result, dict) and "narrative" in result:
+        result.setdefault("headline",             "")
+        result.setdefault("recommendation",       "Consider")
+        result.setdefault("risk_flags",            [])
+        result.setdefault("strengths",             [])
+        result.setdefault("interview_questions",   [])
+        return result
+
+    return None
+

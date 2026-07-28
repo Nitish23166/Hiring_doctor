@@ -26,8 +26,8 @@ from semantic_ranker import get_embedding, similarity_score
 from scorer import retrieval_score, production_score, assessment_score
 from behavioral_ranker import behavioral_rank_score, get_behavioral_breakdown
 from honeypot_detector import detect_honeypot
-from explanation import generate_explanation, generate_why_not_selected
-from jd_parser import parse_jd, experience_fit_score
+from explanation import generate_explanation, generate_why_not_selected, generate_holistic_explanation
+from jd_parser import parse_jd, parse_jd_with_kimi, experience_fit_score
 
 
 # --------------------------------------------------------------------------- #
@@ -102,8 +102,9 @@ def run_pipeline(jd_text, top_n=20, filters=None):
     """
     filters = filters or {}
 
-    # ── Module 1: Parse JD into structured profile ────────────────────────────
-    jd_profile = parse_jd(jd_text)
+    # ── Module 1: Parse JD into structured profile ─────────────────────────────
+    # Use Kimi K3 LLM parser when available for richer NLU, else regex fallback
+    jd_profile = parse_jd_with_kimi(jd_text)
 
     # 1. Embed the JD (lowercase for consistency with candidate embeddings)
     jd_embedding = get_embedding(jd_text.lower())
@@ -241,4 +242,40 @@ def run_pipeline(jd_text, top_n=20, filters=None):
     # 5. Sort by final_score descending
     results.sort(key=lambda x: x["scores"]["final_score"], reverse=True)
 
+    # 6. Generate holistic Kimi K3 explanations for the top candidates
+    #    (run AFTER sorting so we only call the API for actual shortlist)
+    _enrich_top_candidates_with_kimi(results[:min(top_n, 10)], jd_profile)
+
     return results[:top_n]
+
+
+def _enrich_top_candidates_with_kimi(top_results: list, jd_profile: dict) -> None:
+    """
+    Generate holistic Kimi K3 explanations for the top-N candidates in-place.
+    Only called after ranking, so only shortlisted candidates incur API cost.
+    Results that already have holistic explanations are not re-processed.
+    """
+    for result in top_results:
+        # Build a minimal candidate proxy for the explanation function
+        candidate_proxy = {
+            "profile": {
+                "anonymized_name": result.get("name", ""),
+                "headline":        result.get("headline", ""),
+                "years_of_experience": result.get("experience_years", 0),
+                "location":        result.get("location", ""),
+                "summary":         result.get("summary", ""),
+            },
+            "skills":         [{"name": s} for s in result.get("skills", [])],
+            "career_history": [
+                {"title": j["title"], "company": j["company"],
+                 "duration_months": j["duration"], "is_current": j["current"]}
+                for j in result.get("career_summary", [])
+            ],
+            "redrob_signals":  result.get("behavioral", {}),
+        }
+        holistic = generate_holistic_explanation(
+            candidate_proxy, result["scores"], jd_profile
+        )
+        if holistic:
+            result["holistic_explanation"] = holistic
+
