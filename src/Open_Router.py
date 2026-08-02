@@ -1,6 +1,6 @@
 # src/kimi_client.py
-# Kimi K3 API client — OpenAI-compatible, with retry, fallback, and cost tracking.
-# Loads KIMI_API_KEY from .env at project root.
+# OpenRouter AI client — OpenAI-compatible, with retry, fallback, and cost tracking.
+# Reads OpenRouter_API_KEY from .env at project root.
 # All functions degrade gracefully to None if the API is unavailable or key is missing.
 
 import os
@@ -21,31 +21,48 @@ except ImportError:
     pass  # python-dotenv already in requirements.txt
 
 # ── Config ─────────────────────────────────────────────────────────────────────
-KIMI_API_KEY  = os.getenv("KIMI_API_KEY", "").strip()
-KIMI_MODEL    = os.getenv("KIMI_MODEL", "kimi-k2-0711-preview")
-KIMI_BASE_URL = "https://api.moonshot.ai/v1"
-KIMI_ENABLED  = os.getenv("KIMI_ENABLED", "true").lower() == "true" and bool(KIMI_API_KEY)
+OPENROUTER_API_KEY = (
+    os.getenv("OpenRouter_API_KEY", "")
+    or os.getenv("OPENROUTER_API_KEY", "")
+    or os.getenv("KIMI_API_KEY", "")
+).strip()
+
+OPENROUTER_MODEL   = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-4-maverick")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
+# Backward-compat aliases (code elsewhere still references KIMI_* symbols)
+KIMI_API_KEY  = OPENROUTER_API_KEY
+KIMI_MODEL    = OPENROUTER_MODEL
+KIMI_BASE_URL = OPENROUTER_BASE_URL
+KIMI_ENABLED  = os.getenv("KIMI_ENABLED", "true").lower() == "true" and bool(OPENROUTER_API_KEY)
 
 # ── Lazy-loaded client ─────────────────────────────────────────────────────────
 _client = None
 
 
 def _get_client():
-    """Lazily initialise the OpenAI-compatible Kimi client."""
+    """Lazily initialise the OpenAI-compatible OpenRouter client."""
     global _client
     if _client is None and KIMI_ENABLED:
         try:
             from openai import OpenAI
-            _client = OpenAI(api_key=KIMI_API_KEY, base_url=KIMI_BASE_URL)
+            _client = OpenAI(
+                api_key=OPENROUTER_API_KEY,
+                base_url=OPENROUTER_BASE_URL,
+                default_headers={
+                    "HTTP-Referer": "https://github.com/TalentMind-AI",
+                    "X-Title": "TalentMind AI - Resume Ranker",
+                },
+            )
         except ImportError:
-            logger.warning("openai package not installed — Kimi K3 disabled.")
+            logger.warning("openai package not installed — LLM holistic ranking disabled.")
         except Exception as e:
-            logger.warning(f"Kimi client init failed: {e}")
+            logger.warning(f"OpenRouter client init failed: {e}")
     return _client
 
 
 def is_available() -> bool:
-    """Return True if Kimi API is configured and the openai SDK is installed."""
+    """Return True if OpenRouter API is configured and the openai SDK is installed."""
     return KIMI_ENABLED and _get_client() is not None
 
 
@@ -55,10 +72,10 @@ def kimi_chat(
     temperature: float = 0.3,
     max_tokens: int = 2048,
     retries: int = 2,
-    timeout: float = 30.0,
+    timeout: float = 45.0,
 ) -> str | None:
     """
-    Call Kimi K3 with the given messages.
+    Call the LLM via OpenRouter with the given messages.
 
     Args:
         messages      : List of {"role": "user"|"assistant", "content": str}
@@ -83,7 +100,7 @@ def kimi_chat(
     for attempt in range(retries + 1):
         try:
             response = client.chat.completions.create(
-                model=KIMI_MODEL,
+                model=OPENROUTER_MODEL,
                 messages=full_messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
@@ -92,11 +109,11 @@ def kimi_chat(
             return response.choices[0].message.content
         except Exception as e:
             err = str(e)
-            logger.warning(f"Kimi API attempt {attempt + 1} failed: {err}")
+            logger.warning(f"OpenRouter API attempt {attempt + 1} failed: {err}")
             if attempt < retries:
                 time.sleep(1.5 * (attempt + 1))
             else:
-                logger.error("Kimi API failed after all retries — falling back to rule-based.")
+                logger.error("OpenRouter API failed after all retries — falling back to rule-based.")
                 return None
 
 
@@ -108,7 +125,7 @@ def kimi_json(
     retries: int = 2,
 ) -> dict | None:
     """
-    Call Kimi and parse the response as JSON.
+    Call the LLM and parse the response as JSON.
     Returns a dict on success, None on failure.
     """
     raw = kimi_chat(
@@ -124,6 +141,7 @@ def kimi_json(
     text = raw.strip()
     if text.startswith("```"):
         lines = text.splitlines()
+        # Remove first and last fence line
         text = "\n".join(lines[1:-1]) if len(lines) > 2 else text
     try:
         return json.loads(text)
@@ -136,22 +154,23 @@ def kimi_json(
                 return json.loads(m.group())
             except Exception:
                 pass
-        logger.warning("Kimi returned non-JSON; falling back.")
+        logger.warning("OpenRouter returned non-JSON; falling back to rule-based.")
         return None
 
 
 # ── Status helper (used by UI) ─────────────────────────────────────────────────
 def kimi_status() -> dict:
-    """Return a dict describing the Kimi client status for display in the UI."""
-    if not KIMI_API_KEY:
-        return {"enabled": False, "reason": "KIMI_API_KEY not set in .env"}
+    """Return a dict describing the OpenRouter client status for display in the UI."""
+    if not OPENROUTER_API_KEY:
+        return {"enabled": False, "reason": "OpenRouter_API_KEY not set in .env"}
     if not KIMI_ENABLED:
         return {"enabled": False, "reason": "KIMI_ENABLED=false in .env"}
     client = _get_client()
     if client is None:
         return {"enabled": False, "reason": "openai SDK not installed or init failed"}
     return {
-        "enabled": True,
-        "model":   KIMI_MODEL,
-        "base_url": KIMI_BASE_URL,
+        "enabled":  True,
+        "model":    OPENROUTER_MODEL,
+        "base_url": OPENROUTER_BASE_URL,
+        "provider": "OpenRouter",
     }

@@ -200,6 +200,8 @@ def match_one(jd_text, jd_embedding, jd_skills, req_years, resume):
         "missing_skills":   missing,
         "candidate_skills": resume["skills"],
         "explanation":      explanation,
+        # Store raw resume text/skills for holistic enrichment below
+        "_resume":          resume,
     }
 
 
@@ -236,9 +238,41 @@ def match_resumes(jd_text, uploaded_files, top_n=None):
     if top_n:
         results = results[:top_n]
 
+    # ── Holistic LLM enrichment for top candidates (after sorting) ────────────
+    _enrich_top_matches_with_llm(results[:5], jd_text, jd_skills)
+
+    # Strip internal _resume field before returning
+    for r in results:
+        r.pop("_resume", None)
+
     return {
         "jd_skills":           jd_skills,
         "required_experience": req_years,
         "total":               len(results),
         "results":             results,
     }
+
+
+def _enrich_top_matches_with_llm(top_results: list, jd_text: str, jd_skills: list) -> None:
+    """
+    Generate holistic LLM explanations for the top-N uploaded resume matches.
+    Mutates results in-place. Called after sorting so only the best candidates
+    incur API cost.
+    """
+    try:
+        from explanation import generate_holistic_match_explanation
+    except ImportError:
+        return
+
+    for result in top_results:
+        resume = result.get("_resume", {})
+        if not resume:
+            continue
+        holistic = generate_holistic_match_explanation(
+            resume=resume,
+            fit_result=result,
+            jd_text=jd_text,
+            jd_skills=jd_skills,
+        )
+        if holistic:
+            result["holistic_explanation"] = holistic

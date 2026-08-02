@@ -285,6 +285,7 @@ def rank_candidates(req: RankRequest):
                 "why_not_selected": r["why_not_selected"],
                 "career_summary":   r["career_summary"],
                 "summary":          r["summary"][:300] if r["summary"] else "",
+                "holistic_explanation": r.get("holistic_explanation"),
             }
             for idx, r in enumerate(results)
         ]
@@ -331,6 +332,7 @@ async def match_resumes_to_jd(
                 "matched_skills":   r["matched_skills"],
                 "missing_skills":   r["missing_skills"],
                 "explanation":      r["explanation"],
+                "holistic_explanation": r.get("holistic_explanation"),
             }
             for idx, r in enumerate(out["results"])
         ],

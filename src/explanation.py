@@ -1,6 +1,7 @@
 # src/explanation.py
 # Modules 2 & 3 — Explainable AI: Why Selected + Why Not Selected
 # Generates human-readable explanations for both selected and rejected candidates.
+# Module 2+ — Holistic LLM assessment via OpenRouter (recruiter-quality narrative).
 
 
 def generate_explanation(candidate, scores, jd_profile=None):
@@ -271,27 +272,48 @@ def generate_why_not_selected(candidate, scores, jd_profile=None):
     }
 
 
-# ── Kimi K3 Holistic Explanation ──────────────────────────────────────────────
+# ── OpenRouter Holistic Explanation ──────────────────────────────────────────
 
 _HOLISTIC_SYSTEM = """
-You are a senior technical recruiter writing a detailed candidate assessment.
-You will receive a structured JSON containing a candidate’s profile, scores, and the job description profile.
-Write a holistic, honest, recruiter-quality narrative assessment.
+You are a Principal Talent Partner at a top-tier tech company with 15+ years of technical recruiting experience.
+You will receive a structured JSON with a candidate's profile, quantitative scores, and the target job description.
+Your task: write a HOLISTIC, DEEPLY INSIGHTFUL assessment — the kind a CHRO would read before making a hire decision.
 
-Format your response as a JSON with these keys:
+Return ONLY a single valid JSON object (no markdown fences, no prose outside JSON) with EXACTLY these keys:
+
 {
-  "headline": "<one-line verdict, e.g. 'Strong technical fit with minor availability concern'>",
-  "narrative": "<3-5 paragraph holistic analysis: fit summary, technical strengths, culture/soft-skill fit, gaps/risks, final hiring recommendation>",
-  "recommendation": "<one of: Shortlist | Interview | Consider | Pass>",
-  "risk_flags": ["<specific risk or concern>"],
-  "strengths": ["<key strength>"],
-  "interview_questions": ["<tailored question to probe a gap or verify a strength>"]
+  "headline": "<One crisp sentence: seniority verdict + strongest differentiator + biggest risk, e.g. 'Senior-level semantic fit (78%) with strong production ML depth but 90-day notice and no assessment data'>",
+
+  "executive_summary": "<2 sentences max. Bottom-line hiring recommendation and the ONE deciding factor. Read this in 10 seconds and know whether to proceed.>",
+
+  "technical_depth": "<1–2 paragraphs. Analyse the candidate's technical profile against the JD's mandatory and preferred skills. Cite SPECIFIC skills, career roles, and score numbers. Point out skill gaps explicitly. Do NOT be vague.>",
+
+  "culture_and_soft_skills": "<1 paragraph. Based on career trajectory, open-to-work signals, notice period, and engagement (behavioral score), assess cultural and interpersonal fit. Flag job-hopping patterns or long tenures as relevant.>",
+
+  "risk_analysis": "<1 paragraph. Identify the top 2–3 SPECIFIC hiring risks: e.g. overqualification, weak assessment score, honeypot signals, notice period, skill gaps. Quantify where possible.>",
+
+  "recommendation": "<EXACTLY one of: Shortlist | Interview | Consider | Pass>",
+
+  "confidence_score": <integer 0–100 representing your confidence in this recommendation given available data>,
+
+  "strengths": ["<3–6 specific, evidence-backed strengths. Reference skills, scores, or career facts.>"],
+
+  "risk_flags": ["<2–5 specific, actionable risks or concerns. Never generic.>"],
+
+  "interview_questions": ["<4–6 targeted, role-specific questions. Each must probe either a stated gap or verify a claimed strength. Include at least one behavioral (STAR) question.>"],
+
+  "priority_actions": ["<2–3 recruiter next steps, e.g. 'Schedule technical screening focused on production ML system design', 'Verify Python proficiency with take-home test'>"],
+
+  "comparable_profiles": "<Optional: 1 sentence describing what archetype of engineer this person resembles, e.g. 'Data scientist transitioning to ML engineer — strong theory, building production experience'>"
 }
 
-Be specific, objective, and actionable. Reference actual scores and skills from the data.
-Avoid generic phrases — make every sentence earn its place.
-Do NOT invent information not present in the data.
-Return ONLY the JSON — no prose, no markdown fences.
+CRITICAL RULES:
+- Reference ACTUAL numbers from the scores object (e.g. semantic_pct, final_score, behavioral).
+- Reference ACTUAL skills and job titles from the candidate data.
+- Do NOT invent facts not in the data.
+- Be honest about weaknesses — a false positive is more costly than a false negative.
+- Every bullet in strengths/risk_flags must be specific enough that a recruiter can act on it.
+- Return ONLY the JSON — absolutely no text before or after.
 """
 
 
@@ -301,8 +323,8 @@ def generate_holistic_explanation(
     jd_profile: dict | None = None,
 ) -> dict | None:
     """
-    Module 2+ — Kimi K3 Holistic Explanation.
-    Generates a rich, recruiter-quality narrative for a candidate.
+    Holistic LLM-powered candidate assessment via OpenRouter.
+    Generates a rich, recruiter-quality narrative for a candidate from the internal DB.
 
     Args:
         candidate  : Raw candidate record
@@ -310,9 +332,10 @@ def generate_holistic_explanation(
         jd_profile : Parsed JD profile (preferably from parse_jd_with_kimi)
 
     Returns:
-        dict with keys: headline, narrative, recommendation, risk_flags,
-                        strengths, interview_questions
-        Returns None if Kimi is unavailable (caller should fall back to rule-based).
+        dict with keys: headline, executive_summary, technical_depth, culture_and_soft_skills,
+                        risk_analysis, recommendation, confidence_score, strengths,
+                        risk_flags, interview_questions, priority_actions, comparable_profiles
+        Returns None if LLM is unavailable (caller falls back to rule-based).
     """
     try:
         from kimi_client import kimi_json, is_available
@@ -323,64 +346,208 @@ def generate_holistic_explanation(
 
     profile  = candidate.get("profile", {})
     skills   = candidate.get("skills", [])
-    career   = candidate.get("career_history", [])[:5]
+    career   = candidate.get("career_history", [])[:6]
     signals  = candidate.get("redrob_signals", {})
+    edu      = candidate.get("education", [])[:3]
 
-    # Build a compact context payload (keep tokens lean)
+    # Build a rich context payload
     context = {
         "candidate": {
             "name":             profile.get("anonymized_name", "Candidate"),
             "headline":         profile.get("headline", ""),
             "experience_years": float(profile.get("years_of_experience", 0)),
             "location":         profile.get("location", ""),
-            "top_skills":       [s["name"] for s in skills[:12]],
-            "notice_days":      signals.get("notice_period_days", "?"),
+            "summary":          profile.get("summary", "")[:500],
+            "top_skills":       [s["name"] for s in skills[:15]],
+            "notice_days":      signals.get("notice_period_days", "unknown"),
             "open_to_work":     signals.get("open_to_work_flag", False),
+            "response_rate":    signals.get("response_rate", None),
+            "offer_accepted":   signals.get("offer_accepted", None),
             "career_history":   [
                 {
-                    "title":   j.get("title", ""),
-                    "company": j.get("company", ""),
-                    "months":  j.get("duration_months", 0),
+                    "title":    j.get("title", ""),
+                    "company":  j.get("company", ""),
+                    "months":   j.get("duration_months", 0),
+                    "current":  j.get("is_current", False),
                 }
                 for j in career
             ],
+            "education": [
+                {
+                    "degree":      e.get("degree", ""),
+                    "institution": e.get("institution", ""),
+                }
+                for e in edu
+            ],
         },
         "scores": {
-            "final_score":      scores.get("final_score", 0),
-            "semantic_pct":     round(scores.get("semantic", 0) * 100, 1),
-            "experience_fit":   round(scores.get("experience_fit", 0) * 100, 1),
-            "production":       scores.get("production", 0),
-            "behavioral":       scores.get("behavioral", 0),
-            "assessment":       scores.get("assessment", 0),
-            "retrieval":        scores.get("retrieval", 0),
-            "honeypot_penalty": scores.get("honeypot_penalty", 0),
+            "final_score":        round(scores.get("final_score", 0), 1),
+            "semantic_pct":       round(scores.get("semantic", 0) * 100, 1),
+            "experience_fit_pct": round(scores.get("experience_fit", 0) * 100, 1),
+            "production_signals": scores.get("production", 0),
+            "retrieval_signals":  scores.get("retrieval", 0),
+            "behavioral_score":   round(scores.get("behavioral", 0), 1),
+            "assessment_score":   round(scores.get("assessment", 0), 1),
+            "skill_bonus_pct":    round(scores.get("skill_bonus", 0) * 100, 1),
+            "honeypot_penalty":   scores.get("honeypot_penalty", 0),
         },
-        "jd_profile": {
-            "title":             (jd_profile or {}).get("title", ""),
-            "seniority":         (jd_profile or {}).get("seniority", ""),
-            "experience_label":  (jd_profile or {}).get("experience_label", ""),
-            "mandatory_skills":  (jd_profile or {}).get("mandatory_skills", [])[:10],
-            "preferred_skills":  (jd_profile or {}).get("preferred_skills", [])[:6],
-            "domain":            (jd_profile or {}).get("domain", ""),
-            "culture_signals":   (jd_profile or {}).get("culture_signals", []),
-        }
+        "jd_requirements": {
+            "title":            (jd_profile or {}).get("title", ""),
+            "seniority":        (jd_profile or {}).get("seniority", ""),
+            "experience_range": (jd_profile or {}).get("experience_label", ""),
+            "mandatory_skills": (jd_profile or {}).get("mandatory_skills", [])[:12],
+            "preferred_skills": (jd_profile or {}).get("preferred_skills", [])[:8],
+            "implicit_skills":  (jd_profile or {}).get("implicit_skills", [])[:6],
+            "soft_skills":      (jd_profile or {}).get("soft_skills", [])[:5],
+            "domain":           (jd_profile or {}).get("domain", ""),
+            "culture_signals":  (jd_profile or {}).get("culture_signals", []),
+            "jd_summary":       (jd_profile or {}).get("summary", ""),
+        },
     }
 
     import json as _json
     result = kimi_json(
         messages=[{"role": "user", "content": _json.dumps(context, ensure_ascii=False)}],
         system_prompt=_HOLISTIC_SYSTEM,
-        temperature=0.4,
-        max_tokens=1400,
+        temperature=0.35,
+        max_tokens=1800,
     )
 
+    if result and isinstance(result, dict) and "executive_summary" in result:
+        result.setdefault("headline",               "")
+        result.setdefault("executive_summary",      "")
+        result.setdefault("technical_depth",        "")
+        result.setdefault("culture_and_soft_skills","")
+        result.setdefault("risk_analysis",          "")
+        result.setdefault("recommendation",         "Consider")
+        result.setdefault("confidence_score",       50)
+        result.setdefault("strengths",              [])
+        result.setdefault("risk_flags",             [])
+        result.setdefault("interview_questions",    [])
+        result.setdefault("priority_actions",       [])
+        result.setdefault("comparable_profiles",    "")
+        return result
+
+    # Backward compat: if LLM returned older "narrative" key, remap it
     if result and isinstance(result, dict) and "narrative" in result:
-        result.setdefault("headline",             "")
-        result.setdefault("recommendation",       "Consider")
-        result.setdefault("risk_flags",            [])
-        result.setdefault("strengths",             [])
-        result.setdefault("interview_questions",   [])
+        result["executive_summary"] = result.pop("narrative", "")
+        result.setdefault("headline",               "")
+        result.setdefault("recommendation",         "Consider")
+        result.setdefault("confidence_score",       50)
+        result.setdefault("strengths",              [])
+        result.setdefault("risk_flags",             [])
+        result.setdefault("interview_questions",    [])
+        result.setdefault("priority_actions",       [])
+        result.setdefault("comparable_profiles",    "")
         return result
 
     return None
 
+
+# ── Holistic Explanation for Uploaded Resumes (match flow) ────────────────────
+
+_HOLISTIC_MATCH_SYSTEM = """
+You are a Principal Talent Partner at a top-tier tech company.
+You will receive a resume's parsed data and its fit scores against a job description.
+Write a HOLISTIC, INSIGHTFUL candidate assessment a hiring manager would trust.
+
+Return ONLY a single valid JSON object (no markdown fences) with EXACTLY these keys:
+
+{
+  "headline": "<One crisp sentence verdict: fit level + key differentiator + top risk>",
+
+  "executive_summary": "<2 sentences. Bottom-line recommendation and the deciding factor.>",
+
+  "technical_assessment": "<1–2 paragraphs. Analyse skill overlap vs JD requirements. Which mandatory skills are present? Which are missing? Cite specific skills by name.>",
+
+  "experience_analysis": "<1 paragraph. How does their career trajectory align with the role level? Any notable companies, domains, or patterns?>",
+
+  "recommendation": "<EXACTLY one of: Shortlist | Interview | Consider | Pass>",
+
+  "confidence_score": <integer 0–100>,
+
+  "strengths": ["<3–5 specific, evidence-backed strengths>"],
+
+  "gaps": ["<2–4 specific skill or experience gaps vs JD requirements>"],
+
+  "interview_questions": ["<3–5 targeted questions probing gaps or verifying strengths>"],
+
+  "next_steps": ["<2–3 concrete recruiter actions>"]
+}
+
+CRITICAL: Reference actual scores, actual skill names, and actual job history facts.
+Do NOT invent data. Return ONLY the JSON.
+"""
+
+
+def generate_holistic_match_explanation(
+    resume: dict,
+    fit_result: dict,
+    jd_text: str = "",
+    jd_skills: list | None = None,
+) -> dict | None:
+    """
+    Holistic LLM-powered assessment for UPLOADED resumes (the /match flow).
+
+    Args:
+        resume     : Parsed resume dict from resume_parser
+        fit_result : Score dict from resume_matcher.match_one
+        jd_text    : Raw JD text (used for context, first 600 chars)
+        jd_skills  : List of skills parsed from the JD
+
+    Returns:
+        dict with holistic assessment keys, or None if LLM unavailable.
+    """
+    try:
+        from kimi_client import kimi_json, is_available
+        if not is_available():
+            return None
+    except ImportError:
+        return None
+
+    scores = fit_result.get("scores", {})
+
+    context = {
+        "candidate": {
+            "name":             resume.get("name", "Candidate"),
+            "experience_years": round(float(resume.get("experience_years", 0) or 0), 1),
+            "skills":           resume.get("skills", [])[:15],
+            "text_excerpt":     resume.get("text", "")[:600],
+        },
+        "fit_scores": {
+            "overall_fit_pct":     fit_result.get("fit_score", 0),
+            "semantic_pct":        scores.get("semantic_pct", 0),
+            "skill_match_pct":     scores.get("skill_match_pct", 0),
+            "domain_keyword_hits": scores.get("domain_hits", 0),
+            "experience_fit_pct":  scores.get("experience_fit", 0),
+        },
+        "jd_requirements": {
+            "required_skills": (jd_skills or [])[:15],
+            "matched_skills":  fit_result.get("matched_skills", []),
+            "missing_skills":  fit_result.get("missing_skills", []),
+            "jd_excerpt":      jd_text[:600],
+        },
+    }
+
+    import json as _json
+    result = kimi_json(
+        messages=[{"role": "user", "content": _json.dumps(context, ensure_ascii=False)}],
+        system_prompt=_HOLISTIC_MATCH_SYSTEM,
+        temperature=0.35,
+        max_tokens=1400,
+    )
+
+    if result and isinstance(result, dict) and "executive_summary" in result:
+        result.setdefault("headline",             "")
+        result.setdefault("executive_summary",    "")
+        result.setdefault("technical_assessment", "")
+        result.setdefault("experience_analysis",  "")
+        result.setdefault("recommendation",       "Consider")
+        result.setdefault("confidence_score",     50)
+        result.setdefault("strengths",            [])
+        result.setdefault("gaps",                 [])
+        result.setdefault("interview_questions",  [])
+        result.setdefault("next_steps",           [])
+        return result
+
+    return None
