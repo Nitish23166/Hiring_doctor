@@ -16,8 +16,9 @@ from comparator import compare_candidates
 from recruiter_chat import chat, chat_with_kimi
 from kimi_client import kimi_status as _kimi_status
 
-# Kimi status — evaluated once at startup
+# OpenRouter / LLM status — evaluated once at startup
 _KIMI = _kimi_status()
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Page Config
@@ -785,7 +786,55 @@ def render_match_card(rank, r, jd_profile=None):
         else:
             st.markdown('<p style="font-size:12px;color:#3d4a68;">No recognizable skills extracted.</p>', unsafe_allow_html=True)
 
+    # Holistic AI assessment (shown when OpenRouter LLM is enabled)
+    holistic_m = r.get("holistic_explanation")
+    if holistic_m:
+        with st.expander("✨ AI Holistic Assessment →"):
+            rec_m = holistic_m.get("recommendation", "Consider")
+            conf_m = holistic_m.get("confidence_score", 0)
+            rec_colors_m = {
+                "Shortlist": ("#10b981", "rgba(16,185,129,0.1)"),
+                "Interview": ("#4f6ef7", "rgba(79,110,247,0.1)"),
+                "Consider":  ("#fbbf24", "rgba(251,191,36,0.1)"),
+                "Pass":      ("#f87171", "rgba(239,68,68,0.1)"),
+            }
+            rc_m, rbg_m = rec_colors_m.get(rec_m, ("#94a3b8", "rgba(100,116,139,0.1)"))
+            st.markdown(f"""
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+              <div style="background:{rbg_m};border:1px solid {rc_m};border-radius:100px;
+                          padding:4px 14px;font-size:12px;font-weight:800;color:{rc_m};">
+                {rec_m}
+              </div>
+              <div style="font-size:12px;color:#c4cfe8;flex:1;">{holistic_m.get('headline','')}</div>
+              <div style="font-size:10px;color:#a78bfa;">{conf_m}% confidence</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            exec_s = holistic_m.get("executive_summary", "")
+            if exec_s:
+                st.markdown(f'<div style="font-size:12px;color:#94a3b8;line-height:1.7;margin-bottom:10px;">{exec_s}</div>', unsafe_allow_html=True)
+
+            tech_a = holistic_m.get("technical_assessment", "")
+            if tech_a:
+                st.markdown('<div class="section-header">Technical Assessment</div>', unsafe_allow_html=True)
+                st.markdown(f'<div style="font-size:12px;color:#7c8db5;line-height:1.7;">{tech_a.replace(chr(10),"<br>")}</div>', unsafe_allow_html=True)
+
+            hm1, hm2, hm3 = st.columns(3)
+            with hm1:
+                for s_h in holistic_m.get("strengths", [])[:5]:
+                    st.markdown(f'<p style="font-size:11px;color:#6ee7b7;margin:3px 0;">&#10003; {s_h}</p>', unsafe_allow_html=True)
+            with hm2:
+                for g_h in holistic_m.get("gaps", [])[:4]:
+                    st.markdown(f'<p style="font-size:11px;color:#f87171;margin:3px 0;">&#10007; {g_h}</p>', unsafe_allow_html=True)
+            with hm3:
+                for q_h in holistic_m.get("interview_questions", [])[:4]:
+                    st.markdown(f'<p style="font-size:11px;color:#818cf8;margin:3px 0;">&#10067; {q_h}</p>', unsafe_allow_html=True)
+
+            for ns_h in holistic_m.get("next_steps", []):
+                st.markdown(f'<p style="font-size:11px;color:#fbbf24;margin:3px 0;">&#8594; {ns_h}</p>', unsafe_allow_html=True)
+
     st.markdown('</div>', unsafe_allow_html=True)
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
